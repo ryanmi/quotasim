@@ -126,12 +126,39 @@ Go 1.27.5 在 `~/.local/bin/go`。
 
 **Blocked by:** Catalog 快照：31 模型与 Go/Go Plus/Console PAYG offerings
 
-- [ ] 核对 Artificial Analysis 数据条款；仓库加入 `NOTICE`/`ATTRIBUTION`（source URL、snapshot date、不暗示 endorsement，代码 Apache-2.0 与数据许可分开）；若条款不允许嵌入则停止并报编排者
-- [ ] `quality.yaml` 含 AA Coding Agent Index v2.1（快照 2026-12-12）的 selected evidence：有分模型各恰好一条 `selected: true`，含 variant/benchmark_model_id/harness/score/source/source_url/measured_at/match
+**技术、加载与范围边界：**
+- `catalog/quality.yaml` 放在 `catalog/`，由 `catalog/embed.go` 的 `//go:embed *.yaml` 自动纳入（**不要改 `catalog/embed.go`**；`catalog/embed_test.go` 已改为超集断言，需保持通过）。
+- `internal/catalog/snapshot.go` 增加 `QualityFile = "quality.yaml"` 与 `Snapshot.Quality`；`loadSnapshotFS` 读取并 `LoadQuality` 校验；`LoadEmbeddedSnapshot`/`LoadSnapshotDir`/`LoadSnapshotFS` 两条来源都把 quality 纳入 schema + 业务校验。bands/selected 校验复用现有 `TestQualityBusinessValidation` 的规则，不重复实现。
+- 范围边界：T05 只落 quality 数据、归属文件与校验；**不实现** rank / sensitivity / 多候选选择（exact 与 OpenCode harness 优先级）/ harness 输出标注 / unrated warning（全部归 T08）；不改 `internal/domain` 计算；不实现 T06/T07/T09+；运行时不得联网（构建/数据采集阶段可联网核验来源）；不实现 `catalog-sync`/live drift；不引入 BenchLM/多源质量（v0.2）；**绝不静默取最大值**。
+- **不得回改 T04 已提交的 catalog variant 数据**。
+- 数据来源（AA Coding Agent Index v2.1，measured_at `2026-12-12`，`source_url: https://artificialanalysis.ai/agents/coding-agents`，`source: independent`）与 golden 锚点：
+  - `kimi-k3.1-pro`：variant `Kimi K3.1 Pro`、benchmark_model_id `kimi-3-1-pro`、harness `kimi-code-cli`、score `48.6`
+  - `glm-5.3`：variant `GLM-5.3`、benchmark_model_id `glm-5-3`、harness `opencode`、score `40.1`
+  - `deepseek-v4.1-flash`：variant `DeepSeek V4.1 Flash 1017`、benchmark_model_id `deepseek-v4-1-flash`、harness `deepseek-harness`、score `36.8`
+  - Step 5：AA 侧 variant `Step 5 Preview`、score `35.8`（Go offering variant 为 `step-5`，不得匹配继承）
+  - 其余在 AA Coding Agent Index v2.1 有分的模型：从上述 AA 来源逐条人工核验录入；无法核验的模型保持 unrated，不编造；若来源不可用或数据条款不允许嵌入，停止并报编排者。
+- DeepSeek variant 张力：AA 1017 证据对 Console offering `deepseek-v4.1-flash-1017` 为 `exact`；对 Go/Go Plus `deepseek-v4.1-flash-1214` 必须为 `mismatch` → unrated，不得继承 36.8；不得回改 T04 variant。
+- `step-5`：Go offering `step-5` 与 AA `Step 5 Preview` 不匹配 → `match: mismatch` 并按 unrated 处理，不继承 35.8；记录核对结论。
+- 无 exact evidence 的模型（GLM-5.4、MiniMax M4、Hy4 flash 等）保持 unrated。
+
+**验收项：**
+- [ ] 核对 Artificial Analysis 数据条款；仓库加入 `NOTICE`/`ATTRIBUTION`（source URL、snapshot date 2026-12-12、不暗示 endorsement，代码 Apache-2.0 与数据许可分开）；若条款不允许嵌入则停止并报编排者
+- [ ] `catalog/quality.yaml` 含 AA Coding Agent Index v2.1（快照 2026-12-12）selected evidence：有分模型各恰好一条 `selected: true`，含 variant/benchmark_model_id/harness/score/source/source_url/measured_at/match；至少包含上述 4 个 golden 锚点且数值准确
 - [ ] 明确记录 Go `step-5` 与 AA `Step 5 Preview` 的 variant 核对结论；不匹配则 `match: mismatch` 并按 unrated 处理，不继承 35.8
+- [ ] 记录 DeepSeek 映射结论：Console `...-1017` exact、Go/Go Plus `...-1214` mismatch→unrated，不继承 36.8，未回改 T04 variant
 - [ ] 无 exact evidence 的模型（如 GLM-5.4、MiniMax M4、Hy4 flash）保持 unrated；不静默取最大值
 - [ ] bands 默认值（frontier≥55、strong≥45、standard≥30、basic≥0）与 ordered/gapless 校验测试通过
-- [ ] 一致性测试验证 quality evidence 与模型/offering variant 映射规则
+- [ ] `internal/catalog` snapshot 嵌入与显式目录两条加载路径都包含并校验 `Quality`，`Snapshot.Quality` 可用；一致性测试验证 quality evidence 与模型/offering variant 映射规则
+
+### Verification
+
+```bash
+gofmt -l .        # 必须无输出
+go vet ./...
+go test -count=1 ./...
+```
+
+Go 1.27.5 在 `~/.local/bin/go`。
 
 ## 时间画像与价格窗口加权
 
