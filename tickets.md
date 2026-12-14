@@ -10,10 +10,12 @@ Work the **frontier**: any ticket whose blockers are all done. For a purely line
 
 **Blocked by:** None — can start immediately
 
-- [ ] Go module 固定 Go 1.27.5，`go build ./cmd/quotasim` 成功
-- [ ] CLI 入口使用 `spf13/cobra` 搭根命令；`go run ./cmd/quotasim --help` 可执行并显示 slogan、v0.1 覆盖项，以及明确不答项（Ollama、年付、payg overflow、Go Teams、多源质量、catalog-sync）
-- [ ] `go test ./...` 通过（至少一个 CLI 冒烟测试）
-- [ ] 仓库根有 Apache-2.0 LICENSE 与 README 中英双语草稿骨架
+- [x] Go module 固定 Go 1.27.5，`go build ./cmd/quotasim` 成功
+- [x] CLI 入口使用 `spf13/cobra` 搭根命令；`go run ./cmd/quotasim --help` 可执行并显示 slogan、v0.1 覆盖项，以及明确不答项（Ollama、年付、payg overflow、Go Teams、多源质量、catalog-sync）
+- [x] `go test ./...` 通过（至少一个 CLI 冒烟测试）
+- [x] 仓库根有 Apache-2.0 LICENSE 与 README 中英双语草稿骨架
+
+**Status:** done — 验证：`gofmt -l .` 无输出、`go vet ./...` 通过、`go test ./...` 通过、`go build ./cmd/quotasim` 成功、`go run ./cmd/quotasim --help` 输出完整；独立代码审查 `reviewer-hy4-flash`：阻断/应修均为无（3 条非阻断建议留待后续票参考）。
 
 【图谱引导】本任务含代码结构判断（跨文件/调用关系/影响面）。先用 execute 调 codebase-memory-mcp：`await tools["codebase-memory-mcp"].search_graph({...})`；工具不在可见目录时先 `tools.search({query:"codebase-memory"})` 发现。
 证据档默认 Verify（Scout 仅快速正查；负向/全量/死代码结论必须 check_index_coverage）。
