@@ -100,13 +100,15 @@ Go 1.27.5 在 `~/.local/bin/go`。
 - 运行时不得联网；本票不实现 `catalog-sync` / live drift。
 
 **验收项：**
-- [ ] 31 个模型全部入库（decision/embedding 6 个模型不进入），字段含 vendor/context/open_weights/family/release_date
-- [ ] Go、Go Plus、Console PAYG 三套 offerings 完整；promo / train_on_data / contributor / effective_until / price schedule / peak2x windows 都是 offering 级
-- [ ] allowance 语义正确：metered subscription 为正数，PAYG 与 unmetered/free 为 `null`（附录 `-` 不写成 0）
-- [ ] 所有标 `peak2x` 的模型（至少 `deepseek-v4.1-flash` 与 `deepseek-v4-pro`）的 Go offering price windows 按 UTC 工作日 01:00–04:00、06:00–10:00 写 2×；Console PAYG 价格来自独立来源，不假设等于 Go 价格
-- [ ] 每条价格有 `source_url` + `verified_at`（同一快照日期）；free/promo offering `effective_until: null` 且 notes 写 "limited-time free; expiry not published"
-- [ ] 加载器支持嵌入快照与显式目录覆盖两种来源，且两条路径都经过 schema + 业务校验
-- [ ] schema/一致性测试通过：覆盖 31 模型、三 plan、flags、allowance 规则、`catalog/embed.go` 嵌入文件集合
+- [x] 31 个模型全部入库（decision/embedding 6 个模型不进入），字段含 vendor/context/open_weights/family/release_date
+- [x] Go、Go Plus、Console PAYG 三套 offerings 完整；promo / train_on_data / contributor / effective_until / price schedule / peak2x windows 都是 offering 级
+- [x] allowance 语义正确：metered subscription 为正数，PAYG 与 unmetered/free 为 `null`（附录 `-` 不写成 0）
+- [x] 所有标 `peak2x` 的模型（至少 `deepseek-v4.1-flash` 与 `deepseek-v4-pro`）的 Go offering price windows 按 UTC 工作日 01:00–04:00、06:00–10:00 写 2×；Console PAYG 价格来自独立来源，不假设等于 Go 价格
+- [x] 每条价格有 `source_url` + `verified_at`（同一快照日期）；free/promo offering `effective_until: null` 且 notes 写 "limited-time free; expiry not published"
+- [x] 加载器支持嵌入快照与显式目录覆盖两种来源，且两条路径都经过 schema + 业务校验
+- [x] schema/一致性测试通过：覆盖 31 模型、三 plan、flags、allowance 规则、`catalog/embed.go` 嵌入文件集合
+
+**Status:** done — 验证：`gofmt -l .` 无输出、`go vet ./...` 通过、`go test -count=1 ./...` 通过；独立代码审查 `reviewer-hy4-flash` 发现 1 条应修（embed 测试精确 4 文件集合会在 T05 加 quality.yaml 后失败）→ 同 worker 改为超集断言 → 复审通过。数据说明：Console 精确同 ID 仅 16/31，其余未做模糊别名；Go deepseek-v4.1-flash variant 为 `...-1214`（Console `...-1017`），T05 映射需按 exact/mismatch 规则处理，不得回改 T04 数据。
 
 ### Verification
 

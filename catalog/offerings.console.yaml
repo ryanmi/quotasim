@@ -1,0 +1,340 @@
+# quotasim v0.1 catalog snapshot: Console PAYG offerings (verified 2026-12-14).
+# Prices: https://opencode.ai/docs/console/models/ and https://opencode.ai/inference/v1/models
+# (2026-12-14 snapshots). Console prices are independent of Go/Go Plus prices; no UTC
+# time-based price windows are published for Console, so windows are left empty.
+offerings:
+  - id: opencode-console/glm-5.3
+    model: glm-5.3
+    plan: opencode-console
+    provider: opencode
+    provider_model_id: glm-5.3
+    variant: glm-5.3
+    price_schedule:
+      base:
+        input: 0.56
+        cache_read: 0.104
+        output: 1.76
+      windows: []
+    allowance_usd: null
+    promo: false
+    train_on_data: false
+    contributor: false
+    source_url: https://opencode.ai/docs/console/models/
+    verified_at: 2026-12-14
+    effective_until: null
+    notes: "2026-12-14 Console pricing snapshot; Console model list publishes no UTC time-based windows; context-tier overrides and batch/service-tier multipliers not modeled in v0.1. Console pricing page lists 60% off; expiry not published; discounted price used."
+
+  - id: opencode-console/deepseek-v4.1-flash
+    model: deepseek-v4.1-flash
+    plan: opencode-console
+    provider: opencode
+    provider_model_id: deepseek-v4.1-flash
+    variant: deepseek-v4.1-flash-1017
+    price_schedule:
+      base:
+        input: 0.12
+        cache_read: 0.0024
+        output: 0.48
+      windows: []
+    allowance_usd: null
+    promo: false
+    train_on_data: false
+    contributor: false
+    source_url: https://opencode.ai/docs/console/models/
+    verified_at: 2026-12-14
+    effective_until: null
+    notes: "2026-12-14 Console pricing snapshot; Console model list publishes no UTC time-based windows; context-tier overrides and batch/service-tier multipliers not modeled in v0.1. Console pricing page lists 60% off; expiry not published; discounted price used."
+
+  - id: opencode-console/glm-5.3-flash
+    model: glm-5.3-flash
+    plan: opencode-console
+    provider: opencode
+    provider_model_id: glm-5.3-flash
+    variant: glm-5.3-flash
+    price_schedule:
+      base:
+        input: 0.15
+        cache_read: 0.03
+        output: 0.5
+      windows: []
+    allowance_usd: null
+    promo: false
+    train_on_data: false
+    contributor: false
+    source_url: https://opencode.ai/docs/console/models/
+    verified_at: 2026-12-14
+    effective_until: null
+    notes: "2026-12-14 Console pricing snapshot; Console model list publishes no UTC time-based windows; context-tier overrides and batch/service-tier multipliers not modeled in v0.1."
+
+  - id: opencode-console/kimi-k3.1-pro
+    model: kimi-k3.1-pro
+    plan: opencode-console
+    provider: opencode
+    provider_model_id: kimi-k3.1-pro
+    variant: kimi-k3.1-pro
+    price_schedule:
+      base:
+        input: 2
+        cache_read: 0.2
+        output: 10
+      windows: []
+    allowance_usd: null
+    promo: false
+    train_on_data: false
+    contributor: false
+    source_url: https://opencode.ai/docs/console/models/
+    verified_at: 2026-12-14
+    effective_until: null
+    notes: "2026-12-14 Console pricing snapshot; Console model list publishes no UTC time-based windows; context-tier overrides and batch/service-tier multipliers not modeled in v0.1."
+
+  - id: opencode-console/minimax-m3
+    model: minimax-m3
+    plan: opencode-console
+    provider: opencode
+    provider_model_id: minimax-m3
+    variant: MiniMax-M3
+    price_schedule:
+      base:
+        input: 0.3
+        cache_read: 0.06
+        output: 1.2
+      windows: []
+    allowance_usd: null
+    promo: false
+    train_on_data: false
+    contributor: false
+    source_url: https://opencode.ai/docs/console/models/
+    verified_at: 2026-12-14
+    effective_until: null
+    notes: "2026-12-14 Console pricing snapshot; Console model list publishes no UTC time-based windows; context-tier overrides and batch/service-tier multipliers not modeled in v0.1."
+
+  - id: opencode-console/qwen3.8-flash
+    model: qwen3.8-flash
+    plan: opencode-console
+    provider: opencode
+    provider_model_id: qwen3.8-flash
+    variant: qwen3.8-flash
+    price_schedule:
+      base:
+        input: 0.15
+        cache_read: 0.016
+        output: 0.47
+      windows: []
+    allowance_usd: null
+    promo: false
+    train_on_data: false
+    contributor: false
+    source_url: https://opencode.ai/docs/console/models/
+    verified_at: 2026-12-14
+    effective_until: null
+    notes: "2026-12-14 Console pricing snapshot; Console model list publishes no UTC time-based windows; context-tier overrides and batch/service-tier multipliers not modeled in v0.1."
+
+  - id: opencode-console/claude-haiku-5-5
+    model: claude-haiku-5-5
+    plan: opencode-console
+    provider: opencode
+    provider_model_id: claude-haiku-5-5
+    variant: claude-haiku-5-5
+    price_schedule:
+      base:
+        input: 0.1
+        cache_read: 0.01
+        output: 0.5
+      windows: []
+    allowance_usd: null
+    promo: false
+    train_on_data: false
+    contributor: false
+    source_url: https://opencode.ai/docs/console/models/
+    verified_at: 2026-12-14
+    effective_until: null
+    notes: "2026-12-14 Console pricing snapshot; Console model list publishes no UTC time-based windows; context-tier overrides and batch/service-tier multipliers not modeled in v0.1."
+
+  - id: opencode-console/deepseek-v4-pro
+    model: deepseek-v4-pro
+    plan: opencode-console
+    provider: opencode
+    provider_model_id: deepseek-v4-pro
+    variant: deepseek-v4-pro
+    price_schedule:
+      base:
+        input: 1.74
+        cache_read: 0.145
+        output: 3.48
+      windows: []
+    allowance_usd: null
+    promo: false
+    train_on_data: false
+    contributor: false
+    source_url: https://opencode.ai/docs/console/models/
+    verified_at: 2026-12-14
+    effective_until: null
+    notes: "2026-12-14 Console pricing snapshot; Console model list publishes no UTC time-based windows; context-tier overrides and batch/service-tier multipliers not modeled in v0.1."
+
+  - id: opencode-console/gemini-4-argon
+    model: gemini-4-argon
+    plan: opencode-console
+    provider: opencode
+    provider_model_id: gemini-4-argon
+    variant: gemini-4-argon
+    price_schedule:
+      base:
+        input: 4
+        cache_read: 0.2
+        output: 20
+      windows: []
+    allowance_usd: null
+    promo: false
+    train_on_data: false
+    contributor: false
+    source_url: https://opencode.ai/docs/console/models/
+    verified_at: 2026-12-14
+    effective_until: null
+    notes: "2026-12-14 Console pricing snapshot; Console model list publishes no UTC time-based windows; context-tier overrides and batch/service-tier multipliers not modeled in v0.1."
+
+  - id: opencode-console/gpt-5.6-luna
+    model: gpt-5.6-luna
+    plan: opencode-console
+    provider: opencode
+    provider_model_id: gpt-5.6-luna
+    variant: gpt-5.6-luna
+    price_schedule:
+      base:
+        input: 0.2
+        cache_read: 0.02
+        output: 1.2
+      windows: []
+    allowance_usd: null
+    promo: false
+    train_on_data: false
+    contributor: false
+    source_url: https://opencode.ai/docs/console/models/
+    verified_at: 2026-12-14
+    effective_until: null
+    notes: "2026-12-14 Console pricing snapshot; Console model list publishes no UTC time-based windows; context-tier overrides and batch/service-tier multipliers not modeled in v0.1."
+
+  - id: opencode-console/gpt-6-luna
+    model: gpt-6-luna
+    plan: opencode-console
+    provider: opencode
+    provider_model_id: gpt-6-luna
+    variant: gpt-6-luna
+    price_schedule:
+      base:
+        input: 0.1
+        cache_read: 0.01
+        output: 0.5
+      windows: []
+    allowance_usd: null
+    promo: false
+    train_on_data: false
+    contributor: false
+    source_url: https://opencode.ai/docs/console/models/
+    verified_at: 2026-12-14
+    effective_until: null
+    notes: "2026-12-14 Console pricing snapshot; Console model list publishes no UTC time-based windows; context-tier overrides and batch/service-tier multipliers not modeled in v0.1."
+
+  - id: opencode-console/grok-4.7
+    model: grok-4.7
+    plan: opencode-console
+    provider: opencode
+    provider_model_id: grok-4.7
+    variant: grok-4.7
+    price_schedule:
+      base:
+        input: 2
+        cache_read: 0.5
+        output: 6
+      windows: []
+    allowance_usd: null
+    promo: false
+    train_on_data: false
+    contributor: false
+    source_url: https://opencode.ai/docs/console/models/
+    verified_at: 2026-12-14
+    effective_until: null
+    notes: "2026-12-14 Console pricing snapshot; Console model list publishes no UTC time-based windows; context-tier overrides and batch/service-tier multipliers not modeled in v0.1."
+
+  - id: opencode-console/kimi-k3
+    model: kimi-k3
+    plan: opencode-console
+    provider: opencode
+    provider_model_id: kimi-k3
+    variant: kimi-k3
+    price_schedule:
+      base:
+        input: 3
+        cache_read: 0.3
+        output: 15
+      windows: []
+    allowance_usd: null
+    promo: false
+    train_on_data: false
+    contributor: false
+    source_url: https://opencode.ai/docs/console/models/
+    verified_at: 2026-12-14
+    effective_until: null
+    notes: "2026-12-14 Console pricing snapshot; Console model list publishes no UTC time-based windows; context-tier overrides and batch/service-tier multipliers not modeled in v0.1."
+
+  - id: opencode-console/qwen3.8-max
+    model: qwen3.8-max
+    plan: opencode-console
+    provider: opencode
+    provider_model_id: qwen3.8-max
+    variant: qwen3.8-max
+    price_schedule:
+      base:
+        input: 2
+        cache_read: 0.25
+        output: 6
+      windows: []
+    allowance_usd: null
+    promo: false
+    train_on_data: false
+    contributor: false
+    source_url: https://opencode.ai/docs/console/models/
+    verified_at: 2026-12-14
+    effective_until: null
+    notes: "2026-12-14 Console pricing snapshot; Console model list publishes no UTC time-based windows; context-tier overrides and batch/service-tier multipliers not modeled in v0.1."
+
+  - id: opencode-console/muse-ember-1.1-free
+    model: muse-ember-1.1-free
+    plan: opencode-console
+    provider: opencode
+    provider_model_id: muse-ember-1.1-free
+    variant: muse-ember-1.1-free
+    price_schedule:
+      base:
+        input: 0
+        cache_read: 0
+        output: 0
+      windows: []
+    allowance_usd: null
+    promo: true
+    train_on_data: false
+    contributor: false
+    source_url: https://opencode.ai/docs/console/models/
+    verified_at: 2026-12-14
+    effective_until: null
+    notes: "2026-12-14 Console pricing snapshot; limited-time free; expiry not published; unmetered (allowance_usd is null); Console model list publishes no UTC time-based windows."
+
+  - id: opencode-console/subq-savant-1.4-free
+    model: subq-savant-1.4-free
+    plan: opencode-console
+    provider: opencode
+    provider_model_id: subq-savant-1.4-free
+    variant: subq-savant-1.4-free
+    price_schedule:
+      base:
+        input: 0
+        cache_read: 0
+        output: 0
+      windows: []
+    allowance_usd: null
+    promo: true
+    train_on_data: false
+    contributor: false
+    source_url: https://opencode.ai/docs/console/models/
+    verified_at: 2026-12-14
+    effective_until: null
+    notes: "2026-12-14 Console pricing snapshot; limited-time free; expiry not published; unmetered (allowance_usd is null); Console model list publishes no UTC time-based windows."

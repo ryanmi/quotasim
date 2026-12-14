@@ -1,0 +1,38 @@
+# quotasim v0.1 catalog snapshot (verified 2026-12-14).
+# Plan prices and meter rules: SPEC §5.2; https://opencode.ai/docs/console/go/ and
+# https://opencode.ai/docs/console/models/.
+plans:
+  - id: opencode-go
+    name: OpenCode Go
+    vendor: OpenCode
+    price_usd_month: 10
+    meter:
+      limits:
+        - { span: 5h,  limit_pct: 20 }
+        - { span: 7d,  limit_pct: 50 }
+        - { span: 30d, limit_pct: 100 }
+    overage: block
+    source_url: https://opencode.ai/docs/console/go/
+    verified_at: 2026-12-14
+
+  - id: opencode-go-plus
+    name: OpenCode Go Plus
+    vendor: OpenCode
+    price_usd_month: 40
+    meter:
+      limits:
+        - { span: 5h,  limit_pct: 20 }
+        - { span: 7d,  limit_pct: 50 }
+        - { span: 30d, limit_pct: 100 }
+    overage: block
+    source_url: https://opencode.ai/docs/console/go/
+    verified_at: 2026-12-14
+
+  - id: opencode-console
+    name: OpenCode Console (PAYG)
+    vendor: OpenCode
+    price_usd_month: 0
+    meter: null
+    overage: payg
+    source_url: https://opencode.ai/docs/console/models/
+    verified_at: 2026-12-14

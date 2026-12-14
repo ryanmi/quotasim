@@ -1,0 +1,1337 @@
+# quotasim v0.1 catalog snapshot: Go and Go Plus offerings (verified 2026-12-14).
+# Prices/allowances/flags: SPEC.md Appendix A (2026-12-14 snapshot), cross-checked against
+# https://opencode.ai/inference/go/v1/models.
+offerings:
+  - id: opencode-go/glm-5.3
+    model: glm-5.3
+    plan: opencode-go
+    provider: opencode
+    provider_model_id: glm-5.3
+    variant: glm-5.3
+    price_schedule:
+      base:
+        input: 1.4
+        cache_read: 0.26
+        output: 4.4
+      windows: []
+    allowance_usd: 200
+    promo: false
+    train_on_data: false
+    contributor: false
+    source_url: https://opencode.ai/inference/go/v1/models
+    verified_at: 2026-12-14
+    effective_until: null
+    notes: "2026-12-14 snapshot; token prices and allowance from Go models API and SPEC Appendix A."
+
+  - id: opencode-go-plus/glm-5.3
+    model: glm-5.3
+    plan: opencode-go-plus
+    provider: opencode
+    provider_model_id: glm-5.3
+    variant: glm-5.3
+    price_schedule:
+      base:
+        input: 1.4
+        cache_read: 0.26
+        output: 4.4
+      windows: []
+    allowance_usd: 400
+    promo: false
+    train_on_data: false
+    contributor: false
+    source_url: https://opencode.ai/inference/go/v1/models
+    verified_at: 2026-12-14
+    effective_until: null
+    notes: "2026-12-14 snapshot; token prices and allowance from Go models API and SPEC Appendix A."
+
+  - id: opencode-go/deepseek-v4.1-flash
+    model: deepseek-v4.1-flash
+    plan: opencode-go
+    provider: opencode
+    provider_model_id: deepseek-v4.1-flash
+    variant: deepseek-v4.1-flash-1214
+    price_schedule:
+      base:
+        input: 0.15
+        cache_read: 0.003
+        output: 0.6
+      windows:
+        - days: [mon, tue, wed, thu, fri]
+          start: "01:00"
+          end: "04:00"
+          multiplier: 2.0
+        - days: [mon, tue, wed, thu, fri]
+          start: "06:00"
+          end: "10:00"
+          multiplier: 2.0
+    allowance_usd: 100
+    promo: false
+    train_on_data: false
+    contributor: false
+    source_url: https://opencode.ai/inference/go/v1/models
+    verified_at: 2026-12-14
+    effective_until: null
+    notes: "2026-12-14 snapshot; token prices and allowance from Go models API and SPEC Appendix A. Peak 2x windows are UTC weekdays 01:00-04:00 and 06:00-10:00."
+
+  - id: opencode-go-plus/deepseek-v4.1-flash
+    model: deepseek-v4.1-flash
+    plan: opencode-go-plus
+    provider: opencode
+    provider_model_id: deepseek-v4.1-flash
+    variant: deepseek-v4.1-flash-1214
+    price_schedule:
+      base:
+        input: 0.15
+        cache_read: 0.003
+        output: 0.6
+      windows:
+        - days: [mon, tue, wed, thu, fri]
+          start: "01:00"
+          end: "04:00"
+          multiplier: 2.0
+        - days: [mon, tue, wed, thu, fri]
+          start: "06:00"
+          end: "10:00"
+          multiplier: 2.0
+    allowance_usd: 200
+    promo: false
+    train_on_data: false
+    contributor: false
+    source_url: https://opencode.ai/inference/go/v1/models
+    verified_at: 2026-12-14
+    effective_until: null
+    notes: "2026-12-14 snapshot; token prices and allowance from Go models API and SPEC Appendix A. Peak 2x windows are UTC weekdays 01:00-04:00 and 06:00-10:00."
+
+  - id: opencode-go/hy4-flash
+    model: hy4-flash
+    plan: opencode-go
+    provider: opencode
+    provider_model_id: hy4-flash
+    variant: hy4-flash
+    price_schedule:
+      base:
+        input: 0.07
+        cache_read: 0.003
+        output: 0.281
+      windows: []
+    allowance_usd: 100
+    promo: false
+    train_on_data: false
+    contributor: false
+    source_url: https://opencode.ai/inference/go/v1/models
+    verified_at: 2026-12-14
+    effective_until: null
+    notes: "2026-12-14 snapshot; token prices and allowance from Go models API and SPEC Appendix A."
+
+  - id: opencode-go-plus/hy4-flash
+    model: hy4-flash
+    plan: opencode-go-plus
+    provider: opencode
+    provider_model_id: hy4-flash
+    variant: hy4-flash
+    price_schedule:
+      base:
+        input: 0.07
+        cache_read: 0.003
+        output: 0.281
+      windows: []
+    allowance_usd: 200
+    promo: false
+    train_on_data: false
+    contributor: false
+    source_url: https://opencode.ai/inference/go/v1/models
+    verified_at: 2026-12-14
+    effective_until: null
+    notes: "2026-12-14 snapshot; token prices and allowance from Go models API and SPEC Appendix A."
+
+  - id: opencode-go/glm-5.3-flash
+    model: glm-5.3-flash
+    plan: opencode-go
+    provider: opencode
+    provider_model_id: glm-5.3-flash
+    variant: glm-5.3-flash
+    price_schedule:
+      base:
+        input: 0.15
+        cache_read: 0.03
+        output: 0.5
+      windows: []
+    allowance_usd: 60
+    promo: false
+    train_on_data: false
+    contributor: false
+    source_url: https://opencode.ai/inference/go/v1/models
+    verified_at: 2026-12-14
+    effective_until: null
+    notes: "2026-12-14 snapshot; token prices and allowance from Go models API and SPEC Appendix A."
+
+  - id: opencode-go-plus/glm-5.3-flash
+    model: glm-5.3-flash
+    plan: opencode-go-plus
+    provider: opencode
+    provider_model_id: glm-5.3-flash
+    variant: glm-5.3-flash
+    price_schedule:
+      base:
+        input: 0.15
+        cache_read: 0.03
+        output: 0.5
+      windows: []
+    allowance_usd: 180
+    promo: false
+    train_on_data: false
+    contributor: false
+    source_url: https://opencode.ai/inference/go/v1/models
+    verified_at: 2026-12-14
+    effective_until: null
+    notes: "2026-12-14 snapshot; token prices and allowance from Go models API and SPEC Appendix A."
+
+  - id: opencode-go/hy4
+    model: hy4
+    plan: opencode-go
+    provider: opencode
+    provider_model_id: hy4
+    variant: hy4
+    price_schedule:
+      base:
+        input: 0.834
+        cache_read: 0.042
+        output: 2.501
+      windows: []
+    allowance_usd: 60
+    promo: false
+    train_on_data: false
+    contributor: false
+    source_url: https://opencode.ai/inference/go/v1/models
+    verified_at: 2026-12-14
+    effective_until: null
+    notes: "2026-12-14 snapshot; token prices and allowance from Go models API and SPEC Appendix A."
+
+  - id: opencode-go-plus/hy4
+    model: hy4
+    plan: opencode-go-plus
+    provider: opencode
+    provider_model_id: hy4
+    variant: hy4
+    price_schedule:
+      base:
+        input: 0.834
+        cache_read: 0.042
+        output: 2.501
+      windows: []
+    allowance_usd: 240
+    promo: false
+    train_on_data: false
+    contributor: false
+    source_url: https://opencode.ai/inference/go/v1/models
+    verified_at: 2026-12-14
+    effective_until: null
+    notes: "2026-12-14 snapshot; token prices and allowance from Go models API and SPEC Appendix A."
+
+  - id: opencode-go/kimi-k3.1-pro
+    model: kimi-k3.1-pro
+    plan: opencode-go
+    provider: opencode
+    provider_model_id: kimi-k3.1-pro
+    variant: kimi-k3.1-pro
+    price_schedule:
+      base:
+        input: 2
+        cache_read: 0.2
+        output: 10
+      windows: []
+    allowance_usd: 60
+    promo: false
+    train_on_data: false
+    contributor: false
+    source_url: https://opencode.ai/inference/go/v1/models
+    verified_at: 2026-12-14
+    effective_until: null
+    notes: "2026-12-14 snapshot; token prices and allowance from Go models API and SPEC Appendix A."
+
+  - id: opencode-go-plus/kimi-k3.1-pro
+    model: kimi-k3.1-pro
+    plan: opencode-go-plus
+    provider: opencode
+    provider_model_id: kimi-k3.1-pro
+    variant: kimi-k3.1-pro
+    price_schedule:
+      base:
+        input: 2
+        cache_read: 0.2
+        output: 10
+      windows: []
+    allowance_usd: 120
+    promo: false
+    train_on_data: false
+    contributor: false
+    source_url: https://opencode.ai/inference/go/v1/models
+    verified_at: 2026-12-14
+    effective_until: null
+    notes: "2026-12-14 snapshot; token prices and allowance from Go models API and SPEC Appendix A."
+
+  - id: opencode-go/longcat-2.5
+    model: longcat-2.5
+    plan: opencode-go
+    provider: opencode
+    provider_model_id: longcat-2.5
+    variant: longcat-2.5
+    price_schedule:
+      base:
+        input: 0.3
+        cache_read: 0.006
+        output: 1.2
+      windows: []
+    allowance_usd: 60
+    promo: false
+    train_on_data: false
+    contributor: false
+    source_url: https://opencode.ai/inference/go/v1/models
+    verified_at: 2026-12-14
+    effective_until: null
+    notes: "2026-12-14 snapshot; token prices and allowance from Go models API and SPEC Appendix A."
+
+  - id: opencode-go-plus/longcat-2.5
+    model: longcat-2.5
+    plan: opencode-go-plus
+    provider: opencode
+    provider_model_id: longcat-2.5
+    variant: longcat-2.5
+    price_schedule:
+      base:
+        input: 0.3
+        cache_read: 0.006
+        output: 1.2
+      windows: []
+    allowance_usd: 240
+    promo: false
+    train_on_data: false
+    contributor: false
+    source_url: https://opencode.ai/inference/go/v1/models
+    verified_at: 2026-12-14
+    effective_until: null
+    notes: "2026-12-14 snapshot; token prices and allowance from Go models API and SPEC Appendix A."
+
+  - id: opencode-go/mimo-v2.6-flash
+    model: mimo-v2.6-flash
+    plan: opencode-go
+    provider: opencode
+    provider_model_id: mimo-v2.6-flash
+    variant: mimo-v2.6-flash
+    price_schedule:
+      base:
+        input: 0.14
+        cache_read: 0.0028
+        output: 0.28
+      windows: []
+    allowance_usd: 60
+    promo: false
+    train_on_data: false
+    contributor: false
+    source_url: https://opencode.ai/inference/go/v1/models
+    verified_at: 2026-12-14
+    effective_until: null
+    notes: "2026-12-14 snapshot; token prices and allowance from Go models API and SPEC Appendix A."
+
+  - id: opencode-go-plus/mimo-v2.6-flash
+    model: mimo-v2.6-flash
+    plan: opencode-go-plus
+    provider: opencode
+    provider_model_id: mimo-v2.6-flash
+    variant: mimo-v2.6-flash
+    price_schedule:
+      base:
+        input: 0.14
+        cache_read: 0.0028
+        output: 0.28
+      windows: []
+    allowance_usd: 120
+    promo: false
+    train_on_data: false
+    contributor: false
+    source_url: https://opencode.ai/inference/go/v1/models
+    verified_at: 2026-12-14
+    effective_until: null
+    notes: "2026-12-14 snapshot; token prices and allowance from Go models API and SPEC Appendix A."
+
+  - id: opencode-go/minimax-m3
+    model: minimax-m3
+    plan: opencode-go
+    provider: opencode
+    provider_model_id: minimax-m3
+    variant: MiniMax-M3
+    price_schedule:
+      base:
+        input: 0.3
+        cache_read: 0.06
+        output: 1.2
+      windows: []
+    allowance_usd: 60
+    promo: false
+    train_on_data: false
+    contributor: false
+    source_url: https://opencode.ai/inference/go/v1/models
+    verified_at: 2026-12-14
+    effective_until: null
+    notes: "2026-12-14 snapshot; token prices and allowance from Go models API and SPEC Appendix A."
+
+  - id: opencode-go-plus/minimax-m3
+    model: minimax-m3
+    plan: opencode-go-plus
+    provider: opencode
+    provider_model_id: minimax-m3
+    variant: MiniMax-M3
+    price_schedule:
+      base:
+        input: 0.3
+        cache_read: 0.06
+        output: 1.2
+      windows: []
+    allowance_usd: 180
+    promo: false
+    train_on_data: false
+    contributor: false
+    source_url: https://opencode.ai/inference/go/v1/models
+    verified_at: 2026-12-14
+    effective_until: null
+    notes: "2026-12-14 snapshot; token prices and allowance from Go models API and SPEC Appendix A."
+
+  - id: opencode-go/muse-spark-1.2-contributor
+    model: muse-spark-1.2-contributor
+    plan: opencode-go
+    provider: opencode
+    provider_model_id: muse-spark-1.2-contributor
+    variant: muse-spark-1.2-contributor
+    price_schedule:
+      base:
+        input: 0.1
+        cache_read: 0.002
+        output: 0.2
+      windows: []
+    allowance_usd: 60
+    promo: false
+    train_on_data: true
+    contributor: true
+    source_url: https://opencode.ai/inference/go/v1/models
+    verified_at: 2026-12-14
+    effective_until: null
+    notes: "2026-12-14 snapshot; contributor tier trains on request data per SPEC Appendix A (flags train_on_data and contributor)."
+
+  - id: opencode-go-plus/muse-spark-1.2-contributor
+    model: muse-spark-1.2-contributor
+    plan: opencode-go-plus
+    provider: opencode
+    provider_model_id: muse-spark-1.2-contributor
+    variant: muse-spark-1.2-contributor
+    price_schedule:
+      base:
+        input: 0.1
+        cache_read: 0.002
+        output: 0.2
+      windows: []
+    allowance_usd: 120
+    promo: false
+    train_on_data: true
+    contributor: true
+    source_url: https://opencode.ai/inference/go/v1/models
+    verified_at: 2026-12-14
+    effective_until: null
+    notes: "2026-12-14 snapshot; contributor tier trains on request data per SPEC Appendix A (flags train_on_data and contributor)."
+
+  - id: opencode-go/muse-spark-1.3-contributor
+    model: muse-spark-1.3-contributor
+    plan: opencode-go
+    provider: opencode
+    provider_model_id: muse-spark-1.3-contributor
+    variant: muse-spark-1.3-contributor
+    price_schedule:
+      base:
+        input: 0.1
+        cache_read: 0.002
+        output: 0.2
+      windows: []
+    allowance_usd: 60
+    promo: false
+    train_on_data: true
+    contributor: true
+    source_url: https://opencode.ai/inference/go/v1/models
+    verified_at: 2026-12-14
+    effective_until: null
+    notes: "2026-12-14 snapshot; contributor tier trains on request data per SPEC Appendix A (flags train_on_data and contributor)."
+
+  - id: opencode-go-plus/muse-spark-1.3-contributor
+    model: muse-spark-1.3-contributor
+    plan: opencode-go-plus
+    provider: opencode
+    provider_model_id: muse-spark-1.3-contributor
+    variant: muse-spark-1.3-contributor
+    price_schedule:
+      base:
+        input: 0.1
+        cache_read: 0.002
+        output: 0.2
+      windows: []
+    allowance_usd: 120
+    promo: false
+    train_on_data: true
+    contributor: true
+    source_url: https://opencode.ai/inference/go/v1/models
+    verified_at: 2026-12-14
+    effective_until: null
+    notes: "2026-12-14 snapshot; contributor tier trains on request data per SPEC Appendix A (flags train_on_data and contributor)."
+
+  - id: opencode-go/qwen3.7-plus
+    model: qwen3.7-plus
+    plan: opencode-go
+    provider: opencode
+    provider_model_id: qwen3.7-plus
+    variant: qwen3.7-plus
+    price_schedule:
+      base:
+        input: 0.4
+        cache_read: 0.04
+        output: 1.6
+      windows: []
+    allowance_usd: 60
+    promo: false
+    train_on_data: false
+    contributor: false
+    source_url: https://opencode.ai/inference/go/v1/models
+    verified_at: 2026-12-14
+    effective_until: null
+    notes: "2026-12-14 snapshot; token prices and allowance from Go models API and SPEC Appendix A."
+
+  - id: opencode-go-plus/qwen3.7-plus
+    model: qwen3.7-plus
+    plan: opencode-go-plus
+    provider: opencode
+    provider_model_id: qwen3.7-plus
+    variant: qwen3.7-plus
+    price_schedule:
+      base:
+        input: 0.4
+        cache_read: 0.04
+        output: 1.6
+      windows: []
+    allowance_usd: 180
+    promo: false
+    train_on_data: false
+    contributor: false
+    source_url: https://opencode.ai/inference/go/v1/models
+    verified_at: 2026-12-14
+    effective_until: null
+    notes: "2026-12-14 snapshot; token prices and allowance from Go models API and SPEC Appendix A."
+
+  - id: opencode-go/step-5
+    model: step-5
+    plan: opencode-go
+    provider: opencode
+    provider_model_id: step-5
+    variant: step-5
+    price_schedule:
+      base:
+        input: 1
+        cache_read: 0.1
+        output: 2.7
+      windows: []
+    allowance_usd: 60
+    promo: false
+    train_on_data: false
+    contributor: false
+    source_url: https://opencode.ai/inference/go/v1/models
+    verified_at: 2026-12-14
+    effective_until: null
+    notes: "2026-12-14 snapshot; token prices and allowance from Go models API and SPEC Appendix A."
+
+  - id: opencode-go-plus/step-5
+    model: step-5
+    plan: opencode-go-plus
+    provider: opencode
+    provider_model_id: step-5
+    variant: step-5
+    price_schedule:
+      base:
+        input: 1
+        cache_read: 0.1
+        output: 2.7
+      windows: []
+    allowance_usd: 180
+    promo: false
+    train_on_data: false
+    contributor: false
+    source_url: https://opencode.ai/inference/go/v1/models
+    verified_at: 2026-12-14
+    effective_until: null
+    notes: "2026-12-14 snapshot; token prices and allowance from Go models API and SPEC Appendix A."
+
+  - id: opencode-go/qwen3.8-flash
+    model: qwen3.8-flash
+    plan: opencode-go
+    provider: opencode
+    provider_model_id: qwen3.8-flash
+    variant: qwen3.8-flash
+    price_schedule:
+      base:
+        input: 0.15
+        cache_read: 0.016
+        output: 0.47
+      windows: []
+    allowance_usd: 30
+    promo: false
+    train_on_data: false
+    contributor: false
+    source_url: https://opencode.ai/inference/go/v1/models
+    verified_at: 2026-12-14
+    effective_until: null
+    notes: "2026-12-14 snapshot; token prices and allowance from Go models API and SPEC Appendix A."
+
+  - id: opencode-go-plus/qwen3.8-flash
+    model: qwen3.8-flash
+    plan: opencode-go-plus
+    provider: opencode
+    provider_model_id: qwen3.8-flash
+    variant: qwen3.8-flash
+    price_schedule:
+      base:
+        input: 0.15
+        cache_read: 0.016
+        output: 0.47
+      windows: []
+    allowance_usd: 90
+    promo: false
+    train_on_data: false
+    contributor: false
+    source_url: https://opencode.ai/inference/go/v1/models
+    verified_at: 2026-12-14
+    effective_until: null
+    notes: "2026-12-14 snapshot; token prices and allowance from Go models API and SPEC Appendix A."
+
+  - id: opencode-go/minimax-m3.1-flash
+    model: minimax-m3.1-flash
+    plan: opencode-go
+    provider: opencode
+    provider_model_id: minimax-m3.1-flash
+    variant: MiniMax-M3.1-Flash
+    price_schedule:
+      base:
+        input: 0.15
+        cache_read: 0.015
+        output: 0.6
+      windows: []
+    allowance_usd: 20
+    promo: false
+    train_on_data: false
+    contributor: false
+    source_url: https://opencode.ai/inference/go/v1/models
+    verified_at: 2026-12-14
+    effective_until: null
+    notes: "2026-12-14 snapshot; token prices and allowance from Go models API and SPEC Appendix A."
+
+  - id: opencode-go-plus/minimax-m3.1-flash
+    model: minimax-m3.1-flash
+    plan: opencode-go-plus
+    provider: opencode
+    provider_model_id: minimax-m3.1-flash
+    variant: MiniMax-M3.1-Flash
+    price_schedule:
+      base:
+        input: 0.15
+        cache_read: 0.015
+        output: 0.6
+      windows: []
+    allowance_usd: 80
+    promo: false
+    train_on_data: false
+    contributor: false
+    source_url: https://opencode.ai/inference/go/v1/models
+    verified_at: 2026-12-14
+    effective_until: null
+    notes: "2026-12-14 snapshot; token prices and allowance from Go models API and SPEC Appendix A."
+
+  - id: opencode-go/claude-haiku-5-5
+    model: claude-haiku-5-5
+    plan: opencode-go
+    provider: opencode
+    provider_model_id: claude-haiku-5-5
+    variant: claude-haiku-5-5
+    price_schedule:
+      base:
+        input: 0.1
+        cache_read: 0.01
+        output: 0.5
+      windows: []
+    allowance_usd: 15
+    promo: false
+    train_on_data: false
+    contributor: false
+    source_url: https://opencode.ai/inference/go/v1/models
+    verified_at: 2026-12-14
+    effective_until: null
+    notes: "2026-12-14 snapshot; token prices and allowance from Go models API and SPEC Appendix A."
+
+  - id: opencode-go-plus/claude-haiku-5-5
+    model: claude-haiku-5-5
+    plan: opencode-go-plus
+    provider: opencode
+    provider_model_id: claude-haiku-5-5
+    variant: claude-haiku-5-5
+    price_schedule:
+      base:
+        input: 0.1
+        cache_read: 0.01
+        output: 0.5
+      windows: []
+    allowance_usd: 60
+    promo: false
+    train_on_data: false
+    contributor: false
+    source_url: https://opencode.ai/inference/go/v1/models
+    verified_at: 2026-12-14
+    effective_until: null
+    notes: "2026-12-14 snapshot; token prices and allowance from Go models API and SPEC Appendix A."
+
+  - id: opencode-go/deepseek-v4-pro
+    model: deepseek-v4-pro
+    plan: opencode-go
+    provider: opencode
+    provider_model_id: deepseek-v4-pro
+    variant: deepseek-v4-pro
+    price_schedule:
+      base:
+        input: 0.66
+        cache_read: 0.022
+        output: 1.98
+      windows:
+        - days: [mon, tue, wed, thu, fri]
+          start: "01:00"
+          end: "04:00"
+          multiplier: 2.0
+        - days: [mon, tue, wed, thu, fri]
+          start: "06:00"
+          end: "10:00"
+          multiplier: 2.0
+    allowance_usd: 15
+    promo: false
+    train_on_data: false
+    contributor: false
+    source_url: https://opencode.ai/inference/go/v1/models
+    verified_at: 2026-12-14
+    effective_until: null
+    notes: "2026-12-14 snapshot; token prices and allowance from Go models API and SPEC Appendix A. Peak 2x windows are UTC weekdays 01:00-04:00 and 06:00-10:00."
+
+  - id: opencode-go-plus/deepseek-v4-pro
+    model: deepseek-v4-pro
+    plan: opencode-go-plus
+    provider: opencode
+    provider_model_id: deepseek-v4-pro
+    variant: deepseek-v4-pro
+    price_schedule:
+      base:
+        input: 0.66
+        cache_read: 0.022
+        output: 1.98
+      windows:
+        - days: [mon, tue, wed, thu, fri]
+          start: "01:00"
+          end: "04:00"
+          multiplier: 2.0
+        - days: [mon, tue, wed, thu, fri]
+          start: "06:00"
+          end: "10:00"
+          multiplier: 2.0
+    allowance_usd: 60
+    promo: false
+    train_on_data: false
+    contributor: false
+    source_url: https://opencode.ai/inference/go/v1/models
+    verified_at: 2026-12-14
+    effective_until: null
+    notes: "2026-12-14 snapshot; token prices and allowance from Go models API and SPEC Appendix A. Peak 2x windows are UTC weekdays 01:00-04:00 and 06:00-10:00."
+
+  - id: opencode-go/gemini-4-argon
+    model: gemini-4-argon
+    plan: opencode-go
+    provider: opencode
+    provider_model_id: gemini-4-argon
+    variant: gemini-4-argon
+    price_schedule:
+      base:
+        input: 4
+        cache_read: 0.2
+        output: 20
+      windows: []
+    allowance_usd: 15
+    promo: false
+    train_on_data: false
+    contributor: false
+    source_url: https://opencode.ai/inference/go/v1/models
+    verified_at: 2026-12-14
+    effective_until: null
+    notes: "2026-12-14 snapshot; token prices and allowance from Go models API and SPEC Appendix A."
+
+  - id: opencode-go-plus/gemini-4-argon
+    model: gemini-4-argon
+    plan: opencode-go-plus
+    provider: opencode
+    provider_model_id: gemini-4-argon
+    variant: gemini-4-argon
+    price_schedule:
+      base:
+        input: 4
+        cache_read: 0.2
+        output: 20
+      windows: []
+    allowance_usd: 60
+    promo: false
+    train_on_data: false
+    contributor: false
+    source_url: https://opencode.ai/inference/go/v1/models
+    verified_at: 2026-12-14
+    effective_until: null
+    notes: "2026-12-14 snapshot; token prices and allowance from Go models API and SPEC Appendix A."
+
+  - id: opencode-go/glm-5.4
+    model: glm-5.4
+    plan: opencode-go
+    provider: opencode
+    provider_model_id: glm-5.4
+    variant: glm-5.4
+    price_schedule:
+      base:
+        input: 1.4
+        cache_read: 0.26
+        output: 4.4
+      windows: []
+    allowance_usd: 15
+    promo: false
+    train_on_data: false
+    contributor: false
+    source_url: https://opencode.ai/inference/go/v1/models
+    verified_at: 2026-12-14
+    effective_until: null
+    notes: "2026-12-14 snapshot; token prices and allowance from Go models API and SPEC Appendix A."
+
+  - id: opencode-go-plus/glm-5.4
+    model: glm-5.4
+    plan: opencode-go-plus
+    provider: opencode
+    provider_model_id: glm-5.4
+    variant: glm-5.4
+    price_schedule:
+      base:
+        input: 1.4
+        cache_read: 0.26
+        output: 4.4
+      windows: []
+    allowance_usd: 60
+    promo: false
+    train_on_data: false
+    contributor: false
+    source_url: https://opencode.ai/inference/go/v1/models
+    verified_at: 2026-12-14
+    effective_until: null
+    notes: "2026-12-14 snapshot; token prices and allowance from Go models API and SPEC Appendix A."
+
+  - id: opencode-go/gpt-5.6-luna
+    model: gpt-5.6-luna
+    plan: opencode-go
+    provider: opencode
+    provider_model_id: gpt-5.6-luna
+    variant: gpt-5.6-luna
+    price_schedule:
+      base:
+        input: 0.2
+        cache_read: 0.02
+        output: 1.2
+      windows: []
+    allowance_usd: 15
+    promo: false
+    train_on_data: false
+    contributor: false
+    source_url: https://opencode.ai/inference/go/v1/models
+    verified_at: 2026-12-14
+    effective_until: null
+    notes: "2026-12-14 snapshot; token prices and allowance from Go models API and SPEC Appendix A."
+
+  - id: opencode-go-plus/gpt-5.6-luna
+    model: gpt-5.6-luna
+    plan: opencode-go-plus
+    provider: opencode
+    provider_model_id: gpt-5.6-luna
+    variant: gpt-5.6-luna
+    price_schedule:
+      base:
+        input: 0.2
+        cache_read: 0.02
+        output: 1.2
+      windows: []
+    allowance_usd: 60
+    promo: false
+    train_on_data: false
+    contributor: false
+    source_url: https://opencode.ai/inference/go/v1/models
+    verified_at: 2026-12-14
+    effective_until: null
+    notes: "2026-12-14 snapshot; token prices and allowance from Go models API and SPEC Appendix A."
+
+  - id: opencode-go/gpt-6-luna
+    model: gpt-6-luna
+    plan: opencode-go
+    provider: opencode
+    provider_model_id: gpt-6-luna
+    variant: gpt-6-luna
+    price_schedule:
+      base:
+        input: 0.1
+        cache_read: 0.01
+        output: 0.5
+      windows: []
+    allowance_usd: 15
+    promo: false
+    train_on_data: false
+    contributor: false
+    source_url: https://opencode.ai/inference/go/v1/models
+    verified_at: 2026-12-14
+    effective_until: null
+    notes: "2026-12-14 snapshot; token prices and allowance from Go models API and SPEC Appendix A."
+
+  - id: opencode-go-plus/gpt-6-luna
+    model: gpt-6-luna
+    plan: opencode-go-plus
+    provider: opencode
+    provider_model_id: gpt-6-luna
+    variant: gpt-6-luna
+    price_schedule:
+      base:
+        input: 0.1
+        cache_read: 0.01
+        output: 0.5
+      windows: []
+    allowance_usd: 60
+    promo: false
+    train_on_data: false
+    contributor: false
+    source_url: https://opencode.ai/inference/go/v1/models
+    verified_at: 2026-12-14
+    effective_until: null
+    notes: "2026-12-14 snapshot; token prices and allowance from Go models API and SPEC Appendix A."
+
+  - id: opencode-go/grok-4.7
+    model: grok-4.7
+    plan: opencode-go
+    provider: opencode
+    provider_model_id: grok-4.7
+    variant: grok-4.7
+    price_schedule:
+      base:
+        input: 2
+        cache_read: 0.5
+        output: 6
+      windows: []
+    allowance_usd: 15
+    promo: false
+    train_on_data: false
+    contributor: false
+    source_url: https://opencode.ai/inference/go/v1/models
+    verified_at: 2026-12-14
+    effective_until: null
+    notes: "2026-12-14 snapshot; token prices and allowance from Go models API and SPEC Appendix A."
+
+  - id: opencode-go-plus/grok-4.7
+    model: grok-4.7
+    plan: opencode-go-plus
+    provider: opencode
+    provider_model_id: grok-4.7
+    variant: grok-4.7
+    price_schedule:
+      base:
+        input: 2
+        cache_read: 0.5
+        output: 6
+      windows: []
+    allowance_usd: 60
+    promo: false
+    train_on_data: false
+    contributor: false
+    source_url: https://opencode.ai/inference/go/v1/models
+    verified_at: 2026-12-14
+    effective_until: null
+    notes: "2026-12-14 snapshot; token prices and allowance from Go models API and SPEC Appendix A."
+
+  - id: opencode-go/kimi-k3
+    model: kimi-k3
+    plan: opencode-go
+    provider: opencode
+    provider_model_id: kimi-k3
+    variant: kimi-k3
+    price_schedule:
+      base:
+        input: 3
+        cache_read: 0.3
+        output: 15
+      windows: []
+    allowance_usd: 15
+    promo: false
+    train_on_data: false
+    contributor: false
+    source_url: https://opencode.ai/inference/go/v1/models
+    verified_at: 2026-12-14
+    effective_until: null
+    notes: "2026-12-14 snapshot; token prices and allowance from Go models API and SPEC Appendix A."
+
+  - id: opencode-go-plus/kimi-k3
+    model: kimi-k3
+    plan: opencode-go-plus
+    provider: opencode
+    provider_model_id: kimi-k3
+    variant: kimi-k3
+    price_schedule:
+      base:
+        input: 3
+        cache_read: 0.3
+        output: 15
+      windows: []
+    allowance_usd: 60
+    promo: false
+    train_on_data: false
+    contributor: false
+    source_url: https://opencode.ai/inference/go/v1/models
+    verified_at: 2026-12-14
+    effective_until: null
+    notes: "2026-12-14 snapshot; token prices and allowance from Go models API and SPEC Appendix A."
+
+  - id: opencode-go/mimo-v2.6-pro
+    model: mimo-v2.6-pro
+    plan: opencode-go
+    provider: opencode
+    provider_model_id: mimo-v2.6-pro
+    variant: mimo-v2.6-pro
+    price_schedule:
+      base:
+        input: 0.435
+        cache_read: 0.003625
+        output: 0.87
+      windows: []
+    allowance_usd: 15
+    promo: false
+    train_on_data: false
+    contributor: false
+    source_url: https://opencode.ai/inference/go/v1/models
+    verified_at: 2026-12-14
+    effective_until: null
+    notes: "2026-12-14 snapshot; token prices and allowance from Go models API and SPEC Appendix A."
+
+  - id: opencode-go-plus/mimo-v2.6-pro
+    model: mimo-v2.6-pro
+    plan: opencode-go-plus
+    provider: opencode
+    provider_model_id: mimo-v2.6-pro
+    variant: mimo-v2.6-pro
+    price_schedule:
+      base:
+        input: 0.435
+        cache_read: 0.003625
+        output: 0.87
+      windows: []
+    allowance_usd: 60
+    promo: false
+    train_on_data: false
+    contributor: false
+    source_url: https://opencode.ai/inference/go/v1/models
+    verified_at: 2026-12-14
+    effective_until: null
+    notes: "2026-12-14 snapshot; token prices and allowance from Go models API and SPEC Appendix A."
+
+  - id: opencode-go/minimax-m4
+    model: minimax-m4
+    plan: opencode-go
+    provider: opencode
+    provider_model_id: minimax-m4
+    variant: MiniMax-M4
+    price_schedule:
+      base:
+        input: 0.8
+        cache_read: 0.05
+        output: 3.1
+      windows: []
+    allowance_usd: 15
+    promo: false
+    train_on_data: false
+    contributor: false
+    source_url: https://opencode.ai/inference/go/v1/models
+    verified_at: 2026-12-14
+    effective_until: null
+    notes: "2026-12-14 snapshot; token prices and allowance from Go models API and SPEC Appendix A."
+
+  - id: opencode-go-plus/minimax-m4
+    model: minimax-m4
+    plan: opencode-go-plus
+    provider: opencode
+    provider_model_id: minimax-m4
+    variant: MiniMax-M4
+    price_schedule:
+      base:
+        input: 0.8
+        cache_read: 0.05
+        output: 3.1
+      windows: []
+    allowance_usd: 60
+    promo: false
+    train_on_data: false
+    contributor: false
+    source_url: https://opencode.ai/inference/go/v1/models
+    verified_at: 2026-12-14
+    effective_until: null
+    notes: "2026-12-14 snapshot; token prices and allowance from Go models API and SPEC Appendix A."
+
+  - id: opencode-go/qwen3.8-max
+    model: qwen3.8-max
+    plan: opencode-go
+    provider: opencode
+    provider_model_id: qwen3.8-max
+    variant: qwen3.8-max
+    price_schedule:
+      base:
+        input: 2
+        cache_read: 0.25
+        output: 6
+      windows: []
+    allowance_usd: 15
+    promo: false
+    train_on_data: false
+    contributor: false
+    source_url: https://opencode.ai/inference/go/v1/models
+    verified_at: 2026-12-14
+    effective_until: null
+    notes: "2026-12-14 snapshot; token prices and allowance from Go models API and SPEC Appendix A."
+
+  - id: opencode-go-plus/qwen3.8-max
+    model: qwen3.8-max
+    plan: opencode-go-plus
+    provider: opencode
+    provider_model_id: qwen3.8-max
+    variant: qwen3.8-max
+    price_schedule:
+      base:
+        input: 2
+        cache_read: 0.25
+        output: 6
+      windows: []
+    allowance_usd: 60
+    promo: false
+    train_on_data: false
+    contributor: false
+    source_url: https://opencode.ai/inference/go/v1/models
+    verified_at: 2026-12-14
+    effective_until: null
+    notes: "2026-12-14 snapshot; token prices and allowance from Go models API and SPEC Appendix A."
+
+  - id: opencode-go/qwen4-max
+    model: qwen4-max
+    plan: opencode-go
+    provider: opencode
+    provider_model_id: qwen4-max
+    variant: qwen4-max
+    price_schedule:
+      base:
+        input: 1.5
+        cache_read: 0.075
+        output: 4.5
+      windows: []
+    allowance_usd: 15
+    promo: false
+    train_on_data: false
+    contributor: false
+    source_url: https://opencode.ai/inference/go/v1/models
+    verified_at: 2026-12-14
+    effective_until: null
+    notes: "2026-12-14 snapshot; token prices and allowance from Go models API and SPEC Appendix A."
+
+  - id: opencode-go-plus/qwen4-max
+    model: qwen4-max
+    plan: opencode-go-plus
+    provider: opencode
+    provider_model_id: qwen4-max
+    variant: qwen4-max
+    price_schedule:
+      base:
+        input: 1.5
+        cache_read: 0.075
+        output: 4.5
+      windows: []
+    allowance_usd: 60
+    promo: false
+    train_on_data: false
+    contributor: false
+    source_url: https://opencode.ai/inference/go/v1/models
+    verified_at: 2026-12-14
+    effective_until: null
+    notes: "2026-12-14 snapshot; token prices and allowance from Go models API and SPEC Appendix A."
+
+  - id: opencode-go/beam-contributor
+    model: beam-contributor
+    plan: opencode-go
+    provider: opencode
+    provider_model_id: beam-contributor
+    variant: beam-contributor
+    price_schedule:
+      base:
+        input: 0
+        cache_read: 0
+        output: 0
+      windows: []
+    allowance_usd: null
+    promo: true
+    train_on_data: true
+    contributor: true
+    source_url: https://opencode.ai/inference/go/v1/models
+    verified_at: 2026-12-14
+    effective_until: null
+    notes: "2026-12-14 snapshot; limited-time free; expiry not published; unmetered (allowance_usd is null)."
+
+  - id: opencode-go-plus/beam-contributor
+    model: beam-contributor
+    plan: opencode-go-plus
+    provider: opencode
+    provider_model_id: beam-contributor
+    variant: beam-contributor
+    price_schedule:
+      base:
+        input: 0
+        cache_read: 0
+        output: 0
+      windows: []
+    allowance_usd: null
+    promo: true
+    train_on_data: true
+    contributor: true
+    source_url: https://opencode.ai/inference/go/v1/models
+    verified_at: 2026-12-14
+    effective_until: null
+    notes: "2026-12-14 snapshot; limited-time free; expiry not published; unmetered (allowance_usd is null)."
+
+  - id: opencode-go/iceman-contributor-free
+    model: iceman-contributor-free
+    plan: opencode-go
+    provider: opencode
+    provider_model_id: iceman-contributor-free
+    variant: iceman-contributor-free
+    price_schedule:
+      base:
+        input: 0
+        cache_read: 0
+        output: 0
+      windows: []
+    allowance_usd: null
+    promo: true
+    train_on_data: true
+    contributor: true
+    source_url: https://opencode.ai/inference/go/v1/models
+    verified_at: 2026-12-14
+    effective_until: null
+    notes: "2026-12-14 snapshot; limited-time free; expiry not published; unmetered (allowance_usd is null). Go models API omits canonical_id/family/vendor for this stealth model; family recorded as iceman and vendor as Unknown."
+
+  - id: opencode-go-plus/iceman-contributor-free
+    model: iceman-contributor-free
+    plan: opencode-go-plus
+    provider: opencode
+    provider_model_id: iceman-contributor-free
+    variant: iceman-contributor-free
+    price_schedule:
+      base:
+        input: 0
+        cache_read: 0
+        output: 0
+      windows: []
+    allowance_usd: null
+    promo: true
+    train_on_data: true
+    contributor: true
+    source_url: https://opencode.ai/inference/go/v1/models
+    verified_at: 2026-12-14
+    effective_until: null
+    notes: "2026-12-14 snapshot; limited-time free; expiry not published; unmetered (allowance_usd is null). Go models API omits canonical_id/family/vendor for this stealth model; family recorded as iceman and vendor as Unknown."
+
+  - id: opencode-go/muse-ember-1.1-free
+    model: muse-ember-1.1-free
+    plan: opencode-go
+    provider: opencode
+    provider_model_id: muse-ember-1.1-free
+    variant: muse-ember-1.1-free
+    price_schedule:
+      base:
+        input: 0
+        cache_read: 0
+        output: 0
+      windows: []
+    allowance_usd: null
+    promo: true
+    train_on_data: false
+    contributor: false
+    source_url: https://opencode.ai/inference/go/v1/models
+    verified_at: 2026-12-14
+    effective_until: null
+    notes: "2026-12-14 snapshot; limited-time free; expiry not published; unmetered (allowance_usd is null)."
+
+  - id: opencode-go-plus/muse-ember-1.1-free
+    model: muse-ember-1.1-free
+    plan: opencode-go-plus
+    provider: opencode
+    provider_model_id: muse-ember-1.1-free
+    variant: muse-ember-1.1-free
+    price_schedule:
+      base:
+        input: 0
+        cache_read: 0
+        output: 0
+      windows: []
+    allowance_usd: null
+    promo: true
+    train_on_data: false
+    contributor: false
+    source_url: https://opencode.ai/inference/go/v1/models
+    verified_at: 2026-12-14
+    effective_until: null
+    notes: "2026-12-14 snapshot; limited-time free; expiry not published; unmetered (allowance_usd is null)."
+
+  - id: opencode-go/subq-savant-1.4-free
+    model: subq-savant-1.4-free
+    plan: opencode-go
+    provider: opencode
+    provider_model_id: subq-savant-1.4-free
+    variant: subq-savant-1.4-free
+    price_schedule:
+      base:
+        input: 0
+        cache_read: 0
+        output: 0
+      windows: []
+    allowance_usd: null
+    promo: true
+    train_on_data: false
+    contributor: false
+    source_url: https://opencode.ai/inference/go/v1/models
+    verified_at: 2026-12-14
+    effective_until: null
+    notes: "2026-12-14 snapshot; limited-time free; expiry not published; unmetered (allowance_usd is null)."
+
+  - id: opencode-go-plus/subq-savant-1.4-free
+    model: subq-savant-1.4-free
+    plan: opencode-go-plus
+    provider: opencode
+    provider_model_id: subq-savant-1.4-free
+    variant: subq-savant-1.4-free
+    price_schedule:
+      base:
+        input: 0
+        cache_read: 0
+        output: 0
+      windows: []
+    allowance_usd: null
+    promo: true
+    train_on_data: false
+    contributor: false
+    source_url: https://opencode.ai/inference/go/v1/models
+    verified_at: 2026-12-14
+    effective_until: null
+    notes: "2026-12-14 snapshot; limited-time free; expiry not published; unmetered (allowance_usd is null)."
