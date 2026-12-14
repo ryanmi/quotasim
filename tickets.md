@@ -27,11 +27,28 @@ Work the **frontier**: any ticket whose blockers are all done. For a purely line
 
 **Blocked by:** 仓库脚手架、CLI 入口与许可证
 
+**技术选型与分包约束（SPEC §5.1/§9）：**
+- JSON Schema 校验使用 `santhosh-tekuri/jsonschema/v6`（或等价）；YAML 解析使用 `gopkg.in/yaml.v3`；YAML→JSON 转换后执行 schema 校验。
+- `schema/embed.go` 属于 `package schema`，用 `//go:embed *.json` 嵌入同目录 schema 文件（`go:embed` 不允许 `../`）。
+- `catalog/embed.go` 属于 `package catalog`，用 `//go:embed *.yaml` 嵌入同目录 catalog YAML；生产 catalog 快照由 T04 落地，本票不提前写生产数据，但加载/校验接口按此分包边界设计；`internal/catalog` 只负责加载/校验。
+- frozen fixture 与生产 catalog 快照解耦（不混入 catalog/ 生产数据），使用固定时钟 `2026-12-14T00:00:00Z` 与固定偏移时区 `Etc/GMT+7`。
+
+**验收项：**
 - [ ] workload / plans / models / offerings / quality 的 JSON Schema 已嵌入并通过 schema 测试
 - [ ] YAML→JSON 转换后执行 schema 校验的加载路径可用，非法输入被拒绝
 - [ ] frozen math fixture 使用固定时钟 `2026-12-14T00:00:00Z` 与固定偏移时区 `Etc/GMT+7`，覆盖 daily/hard 任务、peaks、三 plan 及所需 offerings/quality evidence
-- [ ] 业务校验基础设施覆盖边界值（token/count 非负、cache_hit_rate ∈ [0,1]、peaks ≤ per_month、metered allowance > 0、bands ordered/gapless、price windows 不重叠）
-- [ ] 合法夹具通过校验；每类非法夹具都有失败测试
+- [ ] 业务校验基础设施覆盖 SPEC §7 全部 bounds：token/count 非负、prices ≥ 0、cache_hit_rate ∈ [0,1]、per_month ≥ 0、peak counts 非负且 ≤ per_month、metered allowance > 0、multiplier > 0、active duration > 0、quality score ∈ [0,100]、bands ordered/gapless、price windows 不重叠、active intervals 非空
+- [ ] 合法夹具通过校验；上述每一条边界违规类都有对应负向夹具/测试并断言被拒绝
+
+### Verification
+
+```bash
+gofmt -l .        # 必须无输出
+go vet ./...
+go test ./...
+```
+
+Go 1.27.5 在 `~/.local/bin/go`。
 
 ## 月度成本、烧池与自动分配引擎 + 第一批 golden
 
