@@ -91,13 +91,32 @@ Go 1.27.5 在 `~/.local/bin/go`。
 
 **Blocked by:** JSON Schema 嵌入层 + frozen math fixture
 
+**技术选型、分包边界与数据来源：**
+- `catalog/embed.go` 属 `package catalog`，用 `//go:embed *.yaml` 嵌入同目录 YAML（`go:embed` 不允许 `../`）；本票落地的数据文件为 `catalog/plans.yaml`、`catalog/models.yaml`、`catalog/offerings.go.yaml`、`catalog/offerings.console.yaml`。
+- `internal/catalog` 只做加载/校验（沿用 T02 边界），不写业务计算；本票不改 `internal/domain`、`cmd/`、`internal/cli/`；`--catalog DIR` 的 CLI 接线归 T13。
+- 嵌入快照与显式目录覆盖：`catalog` 包暴露嵌入 FS；`internal/catalog` 提供按目录读取并复用现有 `LoadPlans`/`LoadModels`/`LoadOfferings` 的入口（两条来源都必须执行 schema + 业务校验）。
+- 范围排除：本票**不**产出 `quality.yaml`、`NOTICE`/`ATTRIBUTION`、selected evidence、bands、step-5 variant 核对、unrated 判定（全部归 T05）；T04 只在 offering 上填准 `provider`/`provider_model_id`/`variant` 供 T05 映射。
+- 数据来源：Go/Plus token prices、allowance、flags、peak2x 以 SPEC.md 附录 A（2026-12-14 快照）为准；模型元数据（vendor/context/open_weights/family/release_date）以 OpenCode Go models 接口/文档 2026-12-14 快照为准（`https://opencode.ai/inference/go/v1/models` 或对应文档）；Console PAYG 价格以 `https://opencode.ai/docs/console/models/` 或对应 Console 模型列表快照为准（每条自带独立 `source_url` + `verified_at`，不得照抄 Go 价或 frozen fixture 演示价）；无法从来源核验的数据不编造，停下报编排者。
+- 运行时不得联网；本票不实现 `catalog-sync` / live drift。
+
+**验收项：**
 - [ ] 31 个模型全部入库（decision/embedding 6 个模型不进入），字段含 vendor/context/open_weights/family/release_date
 - [ ] Go、Go Plus、Console PAYG 三套 offerings 完整；promo / train_on_data / contributor / effective_until / price schedule / peak2x windows 都是 offering 级
 - [ ] allowance 语义正确：metered subscription 为正数，PAYG 与 unmetered/free 为 `null`（附录 `-` 不写成 0）
-- [ ] Go 的 DeepSeek price windows 按 UTC 工作日 01:00–04:00、06:00–10:00 2× 存储；Console PAYG 价格来自独立来源，不假设等于 Go 价格
-- [ ] 每条价格有 `source_url` + `verified_at`（同一快照日期）
-- [ ] 加载器支持嵌入快照与显式目录覆盖两种来源
-- [ ] schema/一致性测试通过：覆盖 31 模型、三 plan、flags、allowance 规则
+- [ ] 所有标 `peak2x` 的模型（至少 `deepseek-v4.1-flash` 与 `deepseek-v4-pro`）的 Go offering price windows 按 UTC 工作日 01:00–04:00、06:00–10:00 写 2×；Console PAYG 价格来自独立来源，不假设等于 Go 价格
+- [ ] 每条价格有 `source_url` + `verified_at`（同一快照日期）；free/promo offering `effective_until: null` 且 notes 写 "limited-time free; expiry not published"
+- [ ] 加载器支持嵌入快照与显式目录覆盖两种来源，且两条路径都经过 schema + 业务校验
+- [ ] schema/一致性测试通过：覆盖 31 模型、三 plan、flags、allowance 规则、`catalog/embed.go` 嵌入文件集合
+
+### Verification
+
+```bash
+gofmt -l .        # 必须无输出
+go vet ./...
+go test -count=1 ./...
+```
+
+Go 1.27.5 在 `~/.local/bin/go`。
 
 ## AA 质量证据与归属
 
