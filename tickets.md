@@ -58,12 +58,30 @@ Go 1.27.5 在 `~/.local/bin/go`。
 
 **Blocked by:** JSON Schema 嵌入层 + frozen math fixture
 
+**技术选型与边界（SPEC §4.2–4.5、§9）：**
+- 引擎放在 `internal/domain/`（plan/offering/workload/cost/fit/quality 计算），纯 Go 标准库、不新增依赖；不得放进 `internal/catalog/`（该包只做加载/校验）；本票不碰 `cmd/`、`internal/cli/`（CLI 归 T10/T11）。
+- T03 只消费 fixture 中每条模型已 `selected: true` 的 evidence，仅做基础资格判断：`band ≥ quality_floor` 且 `match=exact`，并排除 promo/train_on_data/unmetered；「多候选选优（exact/OpenCode harness）、harness 标注、unrated warning、sensitivity、rank 排序」全部归 T08，T03 不实现。
+- verdict 只按 `monthly_fit = (monthly_burn_pct ≤ 100%)` 判定，**忽略 fixture 中的 peaks**（三态 fit / window_fit / bottleneck 归 T07）；PAYG 无 meter 按 `fit=yes`（SPEC §6.3）。
+- tie-break 方向（SPEC §4.5）：更高 quality band → 更低 list cost → 更短模型名 → offering id 升序。
+
+**验收项：**
 - [ ] list cost 正确应用 `/1,000,000`；burn_fraction 与 burn_pct 区分清楚
 - [ ] PAYG actual = Σ per_month × list_cost；subscription actual = plan price
-- [ ] 按 task 从 eligible set 选 burn_fraction 最低 offering，同值按 quality band、list cost、模型名、offering id 的 tie-break 可复现
-- [ ] 基础质量资格（bands/floor/`match=exact`）可用；promo/train_on_data/unmetered 默认不参与自动分配
+- [ ] 按 task 从 eligible set 选 burn_fraction 最低 offering；同值按 tie-break：更高 quality band → 更低 list cost → 更短模型名 → offering id 升序
+- [ ] 基础质量资格可用：仅消费每条模型 `selected: true` 的 evidence，`band ≥ quality_floor` 且 `match=exact`；promo/train_on_data/unmetered 默认不参与自动分配
+- [ ] verdict 的 fit 仅按 `monthly_fit = (monthly_burn_pct ≤ 100%)` 判定（不检查 peaks）；PAYG 视为 `fit=yes`
 - [ ] golden：daily DeepSeek list `0.005484`、hard Kimi `0.332`；Go 月 burn `15.4785%`、Go Plus `7.7393%`、PAYG `$9.9452`
 - [ ] golden：`recommended_subscription=opencode-go`、`cheapest_overall=opencode-console`；daily=DeepSeek V4.1 Flash、hard=Kimi K3.1 Pro
+
+### Verification
+
+```bash
+gofmt -l .        # 必须无输出
+go vet ./...
+go test -count=1 ./...
+```
+
+Go 1.27.5 在 `~/.local/bin/go`。
 
 ## Catalog 快照：31 模型与 Go/Go Plus/Console PAYG offerings
 
