@@ -1,0 +1,14 @@
+# Go build artifacts / binaries
+/quotasim
+*.exe
+*.test
+*.out
+coverage.out
+
+# Release artifacts
+/dist/
+
+# OS / editor
+.DS_Store
+.idea/
+.vscode/

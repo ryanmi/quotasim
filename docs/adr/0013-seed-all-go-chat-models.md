@@ -1,0 +1,5 @@
+# Seed every Go chat model; filter promo and training by default
+
+The seven-model seed was too narrow: the Go plan currently offers 31 chat models, and the tool's value depends on the real choices. v0.1 includes all 31 chat models (27 paid, 4 free), excludes the 3 decision and 3 embedding models because their task shape is different, and marks **Promo offerings** and **Train-on-data offerings** at the offering level. The default ranking excludes those flags; `--include-free` and `--allow-training` only control visibility—unmetered promo offerings never enter automatic burn ranking. v0.1 ships a manually reviewed, embedded YAML snapshot with source URLs and `verified_at`; a one-off bootstrap script may draft it but is not part of the CLI or CI. `cmd/catalog-sync` and live drift checks are deferred to v0.1.1/v0.2.
+
+Considered: the seven-model seed (misses most real choices); all 37 models including decision/embedding (wrong task shape); paid-only (drops free fallback); default-including promo/training (misleading); shipping catalog-sync in v0.1 (a maintenance project that would overfill the four-week box).

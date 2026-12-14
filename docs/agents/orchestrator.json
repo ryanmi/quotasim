@@ -1,0 +1,58 @@
+{
+  "repo": "/home/ryan/projects/quotasim",
+  "workspaceId": "wks_018fc87e3bf90545",
+  "cwd": "/home/ryan/projects/quotasim",
+  "flowDoc": "docs/agents/implementation-flow.md",
+  "profile": "orchestrator-deepseek",
+  "provider": "opencode/opencode-go/deepseek-v4.1-flash",
+  "mode": "build",
+  "thinking": "high",
+  "timezone": "America/Vancouver",
+  "titleTemplate": "quotasim 编排续接 {MMDD}",
+  "successorPromptTemplate": "你是 quotasim 项目的新任实施编排者。第一步必须读 {handoff_doc}（完整交接：已完成、约束、下一步）。然后读 {repo}/docs/agents/implementation-flow.md、SPEC.md 与 CONTEXT.md。按交接文档的「下一步」继续推进：只派 frontier 票，不要重做已关闭的票，不要自行扩大范围；需要 owner 决定的事项先问。",
+  "mustContain": [
+    "按交接文档的「下一步」继续推进"
+  ],
+  "profiles": {
+    "worker": {
+      "provider": "opencode/opencode-go/deepseek-v4.1-flash",
+      "mode": "build",
+      "thinking": "high",
+      "label": "Worker · DeepSeek Flash",
+      "featureValues": {
+        "auto_accept": true
+      },
+      "mustContain": []
+    },
+    "research-glm": {
+      "provider": "opencode/opencode-go/deepseek-v4.1-flash",
+      "mode": "build",
+      "thinking": "high",
+      "label": "Research",
+      "mustContain": []
+    },
+    "committee-glm": {
+      "provider": "opencode/opencode-go/glm-5.3-flash",
+      "mode": "plan",
+      "thinking": "max",
+      "label": "Committee · GLM",
+      "mustContain": []
+    },
+    "committee-deepseek": {
+      "provider": "opencode/opencode-go/deepseek-v4.1-flash",
+      "mode": "plan",
+      "thinking": "max",
+      "label": "Committee · DeepSeek",
+      "mustContain": []
+    },
+    "agent_profile_mxjlxwrl_xb2h7fol21": {
+      "provider": "antigravity/gemini-4-hydrogen",
+      "mode": "full-access",
+      "thinking": "high",
+      "label": "Gemini 4 Hydrogen",
+      "mustContain": [
+        "只读顾问：只输出建议、发现与结论，不修改任何文件"
+      ]
+    }
+  }
+}

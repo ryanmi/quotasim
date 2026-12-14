@@ -1,0 +1,5 @@
+# Four-week v0.1: Go plans, one quality benchmark, no overflow
+
+The full design includes Ollama, billing terms, payg overflow, Go Teams, and multi-source quality evidence. A four-week first release cannot build and validate all of it. v0.1 ships OpenCode Go, Go Plus, and Console PAYG; all 31 Go chat models as a manually reviewed embedded snapshot; the full price/burn/fit engine with time profiles and peak windows; and a single independent quality benchmark (AA Coding Agent Index) with selected exact-variant evidence and unrated models excluded by default. The dual verdict reports the cheapest point estimate (possibly Console PAYG) alongside the cheapest fitting subscription. Ollama, billing terms, payg overflow, Go Teams, multi-source/vendor quality, `catalog-sync`, live drift CI, `simulate`, `whatif`, and usage import are v0.2. README and `--help` state the omissions; the tool must not pretend to answer deferred questions.
+
+Considered: six weeks with full scope; four weeks with Go only; four weeks with Ollama but cutting Go Plus or quality.
