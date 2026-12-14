@@ -12,3 +12,7 @@ coverage.out
 .DS_Store
 .idea/
 .vscode/
+
+# Local orchestration config (machine-specific)
+docs/agents/orchestrator.json
+docs/agents/implementation-flow.md

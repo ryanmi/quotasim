@@ -1,0 +1,191 @@
+# Tickets: quotasim v0.1
+
+Build the v0.1 local-first CLI described in `SPEC.md` (OpenCode Go / Go Plus / Console PAYG, 31 Go chat models, single AA coding benchmark) using tracer-bullet vertical slices.
+
+Work the **frontier**: any ticket whose blockers are all done. For a purely linear chain that means top to bottom.
+
+## 仓库脚手架、CLI 入口与许可证
+
+**What to build:** 一个可构建、可运行的 `quotasim` 仓库骨架，固定 Go 版本，CLI `--help` 讲清 v0.1 的范围与非目标，并带 Apache-2.0 LICENSE 与双语 README 草稿。
+
+**Blocked by:** None — can start immediately
+
+- [ ] Go module 固定 Go 1.27.5，`go build ./cmd/quotasim` 成功
+- [ ] `quotasim --help` 显示 slogan、v0.1 覆盖项，以及明确不答项（Ollama、年付、payg overflow、Go Teams、多源质量、catalog-sync）
+- [ ] `go test ./...` 通过（至少一个 CLI 冒烟测试）
+- [ ] 仓库根有 Apache-2.0 LICENSE 与 README 双语草稿骨架
+
+## JSON Schema 嵌入层 + frozen math fixture
+
+**What to build:** 可离线加载并校验 catalog 与 workload 的 JSON Schema 层，以及一份与生产 catalog 解耦的冻结数学夹具，作为后续引擎金标准测试的共同输入。
+
+**Blocked by:** 仓库脚手架、CLI 入口与许可证
+
+- [ ] workload / plans / models / offerings / quality 的 JSON Schema 已嵌入并通过 schema 测试
+- [ ] YAML→JSON 转换后执行 schema 校验的加载路径可用，非法输入被拒绝
+- [ ] frozen math fixture 使用固定时钟 `2026-12-14T00:00:00Z` 与固定偏移时区 `Etc/GMT+7`，覆盖 daily/hard 任务、peaks、三 plan 及所需 offerings/quality evidence
+- [ ] 业务校验基础设施覆盖边界值（token/count 非负、cache_hit_rate ∈ [0,1]、peaks ≤ per_month、metered allowance > 0、bands ordered/gapless、price windows 不重叠）
+- [ ] 合法夹具通过校验；每类非法夹具都有失败测试
+
+## 月度成本、烧池与自动分配引擎 + 第一批 golden
+
+**What to build:** 从 workload + fixture 算出三 plan 的月度 list cost、burn、effective cost、PAYG actual、逐任务最优分配与规则 A 双判定的引擎，并由第一批 golden 测试锁定 SPEC §8.1 的数值。
+
+**Blocked by:** JSON Schema 嵌入层 + frozen math fixture
+
+- [ ] list cost 正确应用 `/1,000,000`；burn_fraction 与 burn_pct 区分清楚
+- [ ] PAYG actual = Σ per_month × list_cost；subscription actual = plan price
+- [ ] 按 task 从 eligible set 选 burn_fraction 最低 offering，同值按 quality band、list cost、模型名、offering id 的 tie-break 可复现
+- [ ] 基础质量资格（bands/floor/`match=exact`）可用；promo/train_on_data/unmetered 默认不参与自动分配
+- [ ] golden：daily DeepSeek list `0.005484`、hard Kimi `0.332`；Go 月 burn `15.4785%`、Go Plus `7.7393%`、PAYG `$9.9452`
+- [ ] golden：`recommended_subscription=opencode-go`、`cheapest_overall=opencode-console`；daily=DeepSeek V4.1 Flash、hard=Kimi K3.1 Pro
+
+## Catalog 快照：31 模型与 Go/Go Plus/Console PAYG offerings
+
+**What to build:** 一份人工审阅、提交进仓库的 v0.1 catalog 快照：31 个 Go chat 模型、27 付费 + 4 免费、三 plan offerings 与完整的 offering 级属性、来源 URL 与核验日期，并支持从目录覆盖加载。
+
+**Blocked by:** JSON Schema 嵌入层 + frozen math fixture
+
+- [ ] 31 个模型全部入库（decision/embedding 6 个模型不进入），字段含 vendor/context/open_weights/family/release_date
+- [ ] Go、Go Plus、Console PAYG 三套 offerings 完整；promo / train_on_data / contributor / effective_until / price schedule / peak2x windows 都是 offering 级
+- [ ] allowance 语义正确：metered subscription 为正数，PAYG 与 unmetered/free 为 `null`（附录 `-` 不写成 0）
+- [ ] Go 的 DeepSeek price windows 按 UTC 工作日 01:00–04:00、06:00–10:00 2× 存储；Console PAYG 价格来自独立来源，不假设等于 Go 价格
+- [ ] 每条价格有 `source_url` + `verified_at`（同一快照日期）
+- [ ] 加载器支持嵌入快照与显式目录覆盖两种来源
+- [ ] schema/一致性测试通过：覆盖 31 模型、三 plan、flags、allowance 规则
+
+## AA 质量证据与归属
+
+**What to build:** 人工核验的 AA Coding Agent Index v2.1 质量证据快照与合规归属文件，明确区分 exact evidence 与 unrated，且不把 Preview 分数错配给 Go 的 `step-5`。
+
+**Blocked by:** Catalog 快照：31 模型与 Go/Go Plus/Console PAYG offerings
+
+- [ ] 核对 Artificial Analysis 数据条款；仓库加入 `NOTICE`/`ATTRIBUTION`（source URL、snapshot date、不暗示 endorsement，代码 Apache-2.0 与数据许可分开）；若条款不允许嵌入则停止并报编排者
+- [ ] `quality.yaml` 含 AA Coding Agent Index v2.1（快照 2026-12-12）的 selected evidence：有分模型各恰好一条 `selected: true`，含 variant/benchmark_model_id/harness/score/source/source_url/measured_at/match
+- [ ] 明确记录 Go `step-5` 与 AA `Step 5 Preview` 的 variant 核对结论；不匹配则 `match: mismatch` 并按 unrated 处理，不继承 35.8
+- [ ] 无 exact evidence 的模型（如 GLM-5.4、MiniMax M4、Hy4 flash）保持 unrated；不静默取最大值
+- [ ] bands 默认值（frontier≥55、strong≥45、standard≥30、basic≥0）与 ordered/gapless 校验测试通过
+- [ ] 一致性测试验证 quality evidence 与模型/offering variant 映射规则
+
+## 时间画像与价格窗口加权
+
+**What to build:** 把用户时区与 active hours 投影到 UTC，按周计算价格窗口重叠比例与 effective multiplier，并把它应用到 task list cost，覆盖固定偏移与 DST。
+
+**Blocked by:** 月度成本、烧池与自动分配引擎 + 第一批 golden
+
+- [ ] active intervals 按 reference week 投影到 UTC；`share_base + Σ share_w = 1`，price windows 不允许重叠或留空洞
+- [ ] `effective_multiplier = share_base × 1 + Σ share_w × multiplier_w` 并按 SPEC §4.1 公式作用于 offering 全部 token 价格
+- [ ] IANA 时区处理正确，程序内含 `time/tzdata`；`Etc/GMT+7`、`Etc/GMT-8`、`America/Vancouver` 可用
+- [ ] golden #6：固定 UTC−7 工作日 09–18 → DeepSeek list `$0.005484` 且 daily 选 DeepSeek；固定 UTC+8 → share `7/9`、multiplier `16/9`、DeepSeek `$0.009749333` 且 GLM-5.3-Flash 略胜
+- [ ] 单独的 `America/Vancouver` 冬/夏 DST 测试通过，不与 UTC−7 golden 数字混用
+
+## 峰值场景、三态 fit、瓶颈与窗口容量
+
+**What to build:** 可选的 peak scenario 校验，以及三态 fit（`yes|no|unknown`）、瓶颈判定、窗口容量与平均价估计标注。
+
+**Blocked by:** 时间画像与价格窗口加权
+
+- [ ] peak counts 校验：非负且每类 ≤ `per_month`；不可能场景（如 5h hard 40、monthly hard 25）报校验错误
+- [ ] `monthly_fit`、`window_fit`、`fit`、`fit_scope` 语义符合 SPEC §4.2；无 peaks 时 `fit=unknown`（monthly only），窗口未检查不写无条件 fit
+- [ ] bottleneck 取已检查 limit 中 `burn_pct / limit_pct` 最大者，且 ratio 保留全精度
+- [ ] window capacity 对 metered offering 计算 `floor(limit_pct/100 × allowance / list_cost)`；unmetered 无容量；零 list cost + 正 allowance 为 `∞`
+- [ ] peak 输出明确标注 count-only, average-priced estimate
+- [ ] golden #7：hard per_month=100、five_hours=40、week=40 时 Kimi monthly `55.333%`、5h `22.133%`、week `22.133%` → `fit=no`、bottleneck 5h ratio `1.10665`；无 peaks 时 window capacity 5h=36、week=90、month=180
+
+## 质量证据选择、分档与质量敏感性
+
+**What to build:** 完整的质量证据选择与分档规则、harness 标注、rank 数据排序及“最便宜 excluded 候选”的敏感性输出，禁止静默取最大值。
+
+**Blocked by:** 月度成本、烧池与自动分配引擎 + 第一批 golden
+
+- [ ] 每个模型/offering 恰好一条 `selected: true`；selection：exact variant 优先，其次 OpenCode harness，否则经 review 的独立记录
+- [ ] `match` 为 `unknown`/`mismatch` 或 variant 与 offering 不一致时按 unrated 处理并产生 warning
+- [ ] bands 按分数有序、无缺口、覆盖 0–100；task quality floor 驱动 eligible set
+- [ ] harness 不等于 OpenCode 时输出标注 "score measured in X; may differ from OpenCode"
+- [ ] rank 排序按 effective cost 升序，同值按 burn、list cost、模型名、plan id、offering id
+- [ ] 每个 task × plan 输出最便宜 excluded 候选、原因（below_floor / unrated / promo / training / unmetered）与成本差；文案只写 "selected model costs X× as much" 或 "burn is X× higher"，不写 "X× cheaper"
+- [ ] golden #5：GLM-5.3=40.1 OpenCode standard、Kimi=48.6 strong；Kimi selected costs `5.9×` as much as GLM-5.3、`7.3×` as much as MiniMax M3；合成 OpenCode 40.1 vs 其他 harness 46 仍选 40.1（standard）而非静默取 max
+
+## `init` 命令：presets / wizard / 原子写入
+
+**What to build:** 端到端可用的 `quotasim init`：命名预设、简短 wizard、IANA 时区校验、拒绝意外覆盖与原子写入。
+
+**Blocked by:** JSON Schema 嵌入层 + frozen math fixture
+
+- [ ] 支持 `init [--preset light|typical|heavy] [--yes] [--force] [--dir DIR]`
+- [ ] presets：light = 100 daily + 8 hard；typical = 300 + 25；heavy = 800 + 60；token profile 与 SPEC §5.6 一致
+- [ ] wizard 的“每工作日任务数”按 22 工作日/月换算月度计数；`--preset` 直接用月度计数
+- [ ] 系统时区为有效 IANA zone 时使用，否则提示或回退 UTC；active_hours 默认工作日 09–18
+- [ ] 默认写 XDG 配置路径（Windows 用 os.UserConfigDir）；已有 workload 不覆盖除非 `--force`；写入为原子替换
+- [ ] 打印下一步提示 `quotasim compare`；输出 workload 通过 schema 校验
+
+## `compare` 命令：表格、双判定、警告、`--plan`、`--explain`
+
+**What to build:** 端到端 `quotasim compare`：读取 workload，比较三 plan，输出紧凑表格、规则 A 双 verdict、警告、排序与解释模式。
+
+**Blocked by:** Catalog 快照：31 模型与 Go/Go Plus/Console PAYG offerings；AA 质量证据与归属；时间画像与价格窗口加权；峰值场景、三态 fit、瓶颈与窗口容量；质量证据选择、分档与质量敏感性
+
+- [ ] 默认比较 Go / Go Plus / Console PAYG；`--plan go|go-plus|payg` 只保留一个
+- [ ] 输出顺序：结论在表格上方，同时打印 `Cheapest point estimate` 与 `Cheapest fitting subscription`；不隐藏 PAYG 更便宜
+- [ ] 表格列：PLAN、ACTUAL $/MO、FIT、BOTTLENECK、ASSIGNMENT；FIT 呈现 `yes|no (blocked)|unknown (monthly only)`；无 peaks 不写 `yes`
+- [ ] 推荐规则 A：`fit=yes` 中最便宜订阅；否则 `fit=unknown` 中最便宜并 warning；否则 null；`cheapest_overall` 含可行 PAYG；无任何可行 setup 时 exit 2 仍输出表格
+- [ ] 排序先 `fit=yes`、再 `fit=unknown`、最后 `no`；同组按 actual cost、total burn、plan id；PAYG 不参与 total burn tie-break
+- [ ] 警告覆盖：数据过期（>30 天）、无 peaks 导致 fit=unknown、unrated/promo/training/unmetered 被排除、harness 非 OpenCode、v0.1 不答项
+- [ ] `--explain` 展开每个 task 的 list/burn/effective、price window share、selected quality evidence
+- [ ] `--include-free` / `--allow-training` / `--allow-unrated` 只控制可见性，不自动让 unmetered 参与 burn 排名
+- [ ] golden：对照 SPEC §6.1 sample（verdict 文案、Go/Go Plus/PAYG 行与 assignment）
+
+## `rank` 命令：合格排序、`--all`、过滤器、next excluded
+
+**What to build:** 端到端 `quotasim rank --task <name>`：按任务质量门槛排 eligible 模型，`--all` 展示全部与状态，并列出最便宜 excluded 候选。
+
+**Blocked by:** Catalog 快照：31 模型与 Go/Go Plus/Console PAYG offerings；AA 质量证据与归属；质量证据选择、分档与质量敏感性
+
+- [ ] 支持 `rank --task hard [--plan ...] [--all] [--include-free] [--allow-training] [--allow-unrated]`
+- [ ] 默认只显示 eligible；按 effective cost 升序及规定的 tie-break
+- [ ] 输出列：MODEL、PLAN、LIST $/TASK、BURN/TASK、EFFECTIVE $/TASK、QUALITY (harness)；表头显示 task 与质量门槛/benchmark 版本
+- [ ] `--all` 增加 STATUS 列：unrated / promo / train_on_data / unmetered / below_floor
+- [ ] 表后列出每个 task × plan 的可比 excluded 候选与原因，敏感性文案符合规范
+- [ ] 未知 task 名称报错并列出可用值
+- [ ] goldens #5/#8：GLM-5.3 below floor、MiniMax M3 unrated 的敏感性行与成本倍数正确
+
+## 陷阱检测 warnings
+
+**What to build:** 扫描 catalog 全部 offering 的陷阱检测规则，并把这些 warning 接入 `compare`/`rank` 输出，同时不把被过滤/unrated 的 offering 放进自动分配。
+
+**Blocked by:** `compare` 命令：表格、双判定、警告、`--plan`、`--explain`；`rank` 命令：合格排序、`--all`、过滤器、next excluded
+
+- [ ] same price, lower allowance：完整 price schedule（含 windows）相同且 allowance 比值 ≤0.5；golden #2 GLM-5.4 vs GLM-5.3 → hard burn `1.250667%` vs `0.0938%`，比值 `13.333×`
+- [ ] sticker vs burn：同 plan、同 task profile 下 list cost 更低但 burn_fraction 更高；golden #3 Step 5 vs GLM-5.3：hard list `$0.12` vs `$0.1876`，burn `0.2000%` vs `0.0938%`，unit cost 比 `2.1322×`，文案用 burn/effective unit cost，不写 actual bill cheaper
+- [ ] dominated offering：同 plan 内另一 offering 在所有 task profile 的 time-weighted list cost ≤ 它、allowance ≥ 它、band ≥ 它（或都 unrated），标“被支配”但不删除
+- [ ] Go Plus unit value：`unit_allowance = allowance / plan_price`；仅在 Plus < Go 时警告（0.5×/0.75× 告警，1.0× 不告警）；golden #4
+- [ ] promo / training / unmetered 标 flag、默认排除并输出原因
+- [ ] 检测范围包含 unrated/被过滤的 offering，自动分配不受影响
+- [ ] warnings 出现在 compare/rank 的人类输出与后续 JSON 中
+
+## JSON 输出、校验错误与退出码加固
+
+**What to build:** 为 `compare`/`rank` 提供稳定冻结的 `--json` 输出，并补齐数据校验、错误信息、警告与退出码边界。
+
+**Blocked by:** `compare` 命令：表格、双判定、警告、`--plan`、`--explain`；`rank` 命令：合格排序、`--all`、过滤器、next excluded；陷阱检测 warnings
+
+- [ ] `--json` 输出 `schema_version: 1` 及 SPEC §6.3 字段：workload、verdict（可为 null 的推荐字段与成本）、setups（fit、fit_scope、monthly_fit、window_fit、bottleneck、assignment）、warnings
+- [ ] `--json` 不打印表格或颜色；数值保留全精度不提前舍入；枚举与排序稳定
+- [ ] `verified_at` 超过 30 天警告但 exit 0；`effective_until` 已过期排除并警告；`promo` 且 expiry null 警告 "expiry not published"
+- [ ] benchmark version 不匹配报错；未知 plan/model/task 报错并列出可用值；`cache_read: null` 按 input price 计并警告
+- [ ] 无可行 setup（包括 PAYG 缺 eligible Console offering）时两个推荐字段为 null、exit 2 且仍打印表格/JSON
+- [ ] `--catalog DIR` 覆盖在 compare/rank 上端到端可用
+- [ ] goldens #9/#10：无 fit/PAYG 场景、stale/variant/JSON snapshot、exit code 边界
+
+## 离线 CI、GoReleaser 与 v0.1.0 发布就绪
+
+**What to build:** 离线 CI、跨平台发布配置与定稿文档，使仓库达到可发布 v0.1.0 的状态（tag/push 留给 owner 批准）。
+
+**Blocked by:** JSON 输出、校验错误与退出码加固
+
+- [ ] GitHub Actions 只跑离线 `fmt/vet/test/schema/golden`，不含 live drift 检查
+- [ ] GoReleaser 配置 Win/Mac/Linux 构建与归档；`goreleaser release --snapshot --clean` 本地验证成功
+- [ ] README 定稿（中英双语）：5 分钟跑出第一张表、覆盖与非目标、时间/峰值假设、数据来源与归属
+- [ ] `--help` 与 README 一致列出 v0.1 不答项
+- [ ] NOTICE/ATTRIBUTION 定稿；无构建产物/二进制进入 git
+- [ ] 发布检查单完成；不擅自 tag/push，明确列出需 owner 批准的动作
