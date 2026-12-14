@@ -65,13 +65,15 @@ Go 1.27.5 在 `~/.local/bin/go`。
 - tie-break 方向（SPEC §4.5）：更高 quality band → 更低 list cost → 更短模型名 → offering id 升序。
 
 **验收项：**
-- [ ] list cost 正确应用 `/1,000,000`；burn_fraction 与 burn_pct 区分清楚
-- [ ] PAYG actual = Σ per_month × list_cost；subscription actual = plan price
-- [ ] 按 task 从 eligible set 选 burn_fraction 最低 offering；同值按 tie-break：更高 quality band → 更低 list cost → 更短模型名 → offering id 升序
-- [ ] 基础质量资格可用：仅消费每条模型 `selected: true` 的 evidence，`band ≥ quality_floor` 且 `match=exact`；promo/train_on_data/unmetered 默认不参与自动分配
-- [ ] verdict 的 fit 仅按 `monthly_fit = (monthly_burn_pct ≤ 100%)` 判定（不检查 peaks）；PAYG 视为 `fit=yes`
-- [ ] golden：daily DeepSeek list `0.005484`、hard Kimi `0.332`；Go 月 burn `15.4785%`、Go Plus `7.7393%`、PAYG `$9.9452`
-- [ ] golden：`recommended_subscription=opencode-go`、`cheapest_overall=opencode-console`；daily=DeepSeek V4.1 Flash、hard=Kimi K3.1 Pro
+- [x] list cost 正确应用 `/1,000,000`；burn_fraction 与 burn_pct 区分清楚
+- [x] PAYG actual = Σ per_month × list_cost；subscription actual = plan price
+- [x] 按 task 从 eligible set 选 burn_fraction 最低 offering；同值按 tie-break：更高 quality band → 更低 list cost → 更短模型名 → offering id 升序
+- [x] 基础质量资格可用：仅消费每条模型 `selected: true` 的 evidence，`band ≥ quality_floor` 且 `match=exact`；promo/train_on_data/unmetered 默认不参与自动分配
+- [x] verdict 的 fit 仅按 `monthly_fit = (monthly_burn_pct ≤ 100%)` 判定（不检查 peaks）；PAYG 视为 `fit=yes`
+- [x] golden：daily DeepSeek list `0.005484`、hard Kimi `0.332`；Go 月 burn `15.4785%`、Go Plus `7.7393%`、PAYG `$9.9452`
+- [x] golden：`recommended_subscription=opencode-go`、`cheapest_overall=opencode-console`；daily=DeepSeek V4.1 Flash、hard=Kimi K3.1 Pro
+
+**Status:** done — 验证：`gofmt -l .` 无输出、`go vet ./...` 通过、`go test -count=1 ./...` 通过；独立代码审查 `reviewer-hy4-flash`：阻断/应修均为无（4 条非阻断建议留待后续：`Verdict.Warnings` 未用、infeasible actual cost 语义、allowance 除零 guard、tie-break 注释）。
 
 ### Verification
 
