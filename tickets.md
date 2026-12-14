@@ -191,16 +191,45 @@ Go 1.27.5 在 `~/.local/bin/go`。
 
 ## 峰值场景、三态 fit、瓶颈与窗口容量
 
-**What to build:** 可选的 peak scenario 校验，以及三态 fit（`yes|no|unknown`）、瓶颈判定、窗口容量与平均价估计标注。
+**What to build:** 可选的 peak scenario 语义（沿用 T02 校验）、三态 fit（`yes|no|unknown`）、`FitScope`、瓶颈判定、每任务窗口容量、混合任务检查与平均价估计 warning，并把规则 A verdict 接到三态 fit。
 
 **Blocked by:** 时间画像与价格窗口加权
 
-- [ ] peak counts 校验：非负且每类 ≤ `per_month`；不可能场景（如 5h hard 40、monthly hard 25）报校验错误
-- [ ] `monthly_fit`、`window_fit`、`fit`、`fit_scope` 语义符合 SPEC §4.2；无 peaks 时 `fit=unknown`（monthly only），窗口未检查不写无条件 fit
-- [ ] bottleneck 取已检查 limit 中 `burn_pct / limit_pct` 最大者，且 ratio 保留全精度
-- [ ] window capacity 对 metered offering 计算 `floor(limit_pct/100 × allowance / list_cost)`；unmetered 无容量；零 list cost + 正 allowance 为 `∞`
-- [ ] peak 输出明确标注 count-only, average-priced estimate
-- [ ] golden #7：hard per_month=100、five_hours=40、week=40 时 Kimi monthly `55.333%`、5h `22.133%`、week `22.133%` → `fit=no`、bottleneck 5h ratio `1.10665`；无 peaks 时 window capacity 5h=36、week=90、month=180
+**技术选型、范围与 API 边界：**
+- 计算只在 `internal/domain/`（纯标准库）；不改 `internal/catalog` 校验逻辑（`peaks` 非负、≤ `per_month`、未知 task 的校验已在 `business.go`/`LoadWorkload` 实现，T07 只复用并补测试，不在 domain 重复实现）；不改 `catalog/` 生产 YAML；不改 T06 的 `timeprofile.go` 投影/multiplier 与 golden #6；不碰 `cmd/`/`internal/cli/`（CLI 输出渲染归 T10/T11/T13）；不实现 T08 质量选择/敏感性；运行时不得联网。
+- `Setup` / `Result` API 扩展（字段名与类型固定）：
+  - `Setup.Fit string`：`yes|no|unknown`
+  - `Setup.FitScope string`：`all_checked_limits|monthly_only|no_limits|blocked|no_eligible`
+  - `Setup.WindowFit *bool`：`nil` 当无 peaks 或 PAYG 无 limits；有 peaks 时按 5h/7d 是否都过为 true/false
+  - `Setup.LimitChecks []LimitCheck`：`LimitCheck{Span string; BurnPct float64; LimitPct float64; Ratio float64; Checked bool; Passed bool}`；`30d` 始终检查（上限 100%），`5h`/`7d` 仅在提供 peaks 时检查（`limit_pct` 取自 `plan.Meter.Limits`，Go/Plus 为 5h=20、7d=50、30d=100）
+  - `Setup.Bottleneck *Bottleneck`：`Bottleneck{Window string; BurnPct float64; LimitPct float64; Ratio float64}`，取已检查 limit 中 `burn_pct / limit_pct` 最大者；PAYG/no_eligible 为 nil；无 peaks 时仍为 30d（monthly only）
+  - `Setup.WindowCapacity []TaskCapacity`：`TaskCapacity{Task string; Span string; Kind string; Count *int64}`；`Kind` 为 `finite|infinite|unmetered`；`Count` 仅 finite 非 nil（公式 `floor(limit_pct/100 × allowance / list_cost)`，`list_cost` 用 T06 time-weighted list cost）；unmetered offering `Kind=unmetered`；`list_cost=0` 且 allowance>0 `Kind=infinite`
+  - 混合任务：按 `workload.peaks` 声明的计数计算各 span 的峰值 burn/limit 检查（与 `LimitChecks`/`Bottleneck` 同源，不虚构峰值频率）；无 peaks 时只给每任务单独容量，不编造混合比例。
+- Fit 语义（SPEC §4.2/§6.3）：
+  - 无 eligible task：`Fit=no`、`FitScope=no_eligible`，不参与推荐
+  - PAYG 可行：`MonthlyFit=true`、`WindowFit=nil`、`Fit=yes`、`FitScope=no_limits`、无 bottleneck/capacity（无 meter）
+  - metered plan：`MonthlyFit = monthly_burn_pct ≤ 100%`；`WindowFit` 在提供 peaks 时为 `peak_burn_pct(5h) ≤ 20% && peak_burn_pct(week) ≤ 50%`，无 peaks 为 nil；任一已检查 limit 失败 → `Fit=no`、`FitScope=blocked`（overage block）；已检查 limit 全过且有 peaks → `Fit=yes`、`FitScope=all_checked_limits`；monthly 过但无 peaks → `Fit=unknown`、`FitScope=monthly_only`
+- Verdict 规则 A 更新：`recommended_subscription` 从只按 `MonthlyFit` 改为按三态 `Fit`/`FitScope`——先取 `Fit=yes` 的 subscription 中 actual cost 最低；没有则取 `Fit=unknown` 中 actual cost 最低并产生 warning；再没有为 null；`cheapest_overall` 取 `Fit=yes` setup 与可行 PAYG setup 中 actual cost 最低（tie-break 保持不变）。
+- Peak 输出标注：由 `internal/domain` 写入 `Result.Warnings`/`Verdict.Warnings`（含字符串 `count-only, average-priced estimate`；无 peaks 时含 `peaks not provided` / `fit=unknown (monthly only)` 语义 warning），CLI 渲染归 T10/T11。
+
+**验收项：**
+- [ ] 沿用 `LoadWorkload` 的 peaks 业务校验；补不可能场景（5h hard=40 且 monthly hard=25、负值、未知 task）的负向断言；不在 domain 重复实现
+- [ ] 三态 fit/FitScope/WindowFit/LimitChecks/Bottleneck 字段与上述类型一致；bottleneck ratio 保留全精度；无 peaks 时 `Fit=unknown`、`FitScope=monthly_only`，不写无条件 fit
+- [ ] WindowCapacity 按 `TaskCapacity{Task,Span,Kind,Count}` 表示有限值/∞/unmetered；limit_pct 从 plan.Meter.Limits 取（5h=20/7d=50/30d=100）；使用 T06 time-weighted list cost；混合任务使用声明 peaks，不虚构峰值频率
+- [ ] Verdict 按三态 fit 执行规则 A（fit=yes 优先、否则 fit=unknown 加 warning、否则 null；cheapest_overall 含可行 PAYG）
+- [ ] peak warnings 写入 domain Result/Verdict Warnings，含 `count-only, average-priced estimate`
+- [ ] golden #7：**新增独立 peak fixture/合成用例，不改共享 `testdata/golden/fixture.yaml`**：hard `per_month=100`、`five_hours=40`、`week=40`；Kimi monthly `55.333%`、5h `22.133%`（>20%）、week `22.133%`（<50%）→ `Fit=no`、`WindowFit=false`、`FitScope=blocked`、bottleneck 5h ratio `1.10665`；无 peaks 时 `Fit=unknown`/`monthly_only`，window capacity 5h=36、week=90、month=180
+- [ ] T03/T06 原有 golden 全部不变（`0.005484`/`0.332`/Go `15.4785%`/Plus `7.7393%`/PAYG `$9.9452`/UTC+8/`16/9`/Vancouver DST 等）；覆盖上述行为
+
+### Verification
+
+```bash
+gofmt -l .        # 必须无输出
+go vet ./...
+go test -count=1 ./...
+```
+
+Go 1.27.5 在 `~/.local/bin/go`。
 
 ## 质量证据选择、分档与质量敏感性
 
