@@ -126,6 +126,8 @@ Go 1.27.5 在 `~/.local/bin/go`。
 
 **Blocked by:** Catalog 快照：31 模型与 Go/Go Plus/Console PAYG offerings
 
+**Blocker — owner decision required (2026-12-14):** 实现者在核验 Artificial Analysis Terms of Use（last revised September 15 2026）后按票面红线停止：§2.1 仅授予 personal, noncommercial use 的有限许可；§2.2(a)/(d) 禁止 distribute/host/copy/reproduce/republish/transmit Site 内容。嵌入 AA 分数并以 Apache-2.0 公开发布不在许可范围内。T05 尚未落任何数据/文件；需 owner 决定：取得 AA 书面许可、批准更换质量数据源（需修订 SPEC 锁定项）、或调整分发/数据获取方式。编排者已独立复核条款页面。等待 owner 决定，暂不派单。
+
 **技术、加载与范围边界：**
 - `catalog/quality.yaml` 放在 `catalog/`，由 `catalog/embed.go` 的 `//go:embed *.yaml` 自动纳入（**不要改 `catalog/embed.go`**；`catalog/embed_test.go` 已改为超集断言，需保持通过）。
 - `internal/catalog/snapshot.go` 增加 `QualityFile = "quality.yaml"` 与 `Snapshot.Quality`；`loadSnapshotFS` 读取并 `LoadQuality` 校验；`LoadEmbeddedSnapshot`/`LoadSnapshotDir`/`LoadSnapshotFS` 两条来源都把 quality 纳入 schema + 业务校验。bands/selected 校验复用现有 `TestQualityBusinessValidation` 的规则，不重复实现。
