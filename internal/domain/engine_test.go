@@ -106,7 +106,12 @@ func TestListCostUnitsAndNullCacheRead(t *testing.T) {
 			},
 		},
 	}
-	cost, warnings := ListCost(offering, task)
+	profile := singleTaskWorkload(task).TimeProfile
+	referenceMonday := ReferenceWeekMonday()
+	cost, warnings, err := ListCost(offering, task, profile, referenceMonday)
+	if err != nil {
+		t.Fatalf("ListCost: %v", err)
+	}
 	assertNear(t, "list cost", cost, 6, 1e-12)
 	if len(warnings) != 0 {
 		t.Errorf("warnings = %v, want none", warnings)
@@ -128,7 +133,10 @@ func TestListCostUnitsAndNullCacheRead(t *testing.T) {
 		OutputTokens: 0,
 		CacheHitRate: 0.5,
 	}
-	cost, warnings = ListCost(nullCacheOffering, cacheTask)
+	cost, warnings, err = ListCost(nullCacheOffering, cacheTask, profile, referenceMonday)
+	if err != nil {
+		t.Fatalf("ListCost(null cache): %v", err)
+	}
 	assertNear(t, "null cache_read falls back to input price", cost, 1.0, 1e-12)
 	if len(warnings) != 1 || !strings.Contains(warnings[0], "cache_read") {
 		t.Errorf("warnings = %v, want one cache_read warning", warnings)

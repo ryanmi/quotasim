@@ -46,14 +46,15 @@ func TestFrozenFixtureValid(t *testing.T) {
 		t.Errorf("fixture missing plans: %v", wantPlans)
 	}
 
-	// Models needed by SPEC §5.4/§5.5 evidence.
-	if len(models.Models) != 3 {
-		t.Fatalf("fixture models count = %d, want 3", len(models.Models))
+	// Models needed by SPEC §5.4/§5.5 evidence plus golden #6 GLM-5.3-Flash.
+	if len(models.Models) != 4 {
+		t.Fatalf("fixture models count = %d, want 4", len(models.Models))
 	}
 
-	// Offerings: both golden tasks have an offering under every plan.
-	if len(offerings.Offerings) != 9 {
-		t.Fatalf("fixture offerings count = %d, want 9", len(offerings.Offerings))
+	// Offerings: both golden tasks have an offering under every plan, plus the
+	// golden #6 GLM-5.3-Flash Go offering.
+	if len(offerings.Offerings) != 10 {
+		t.Fatalf("fixture offerings count = %d, want 10", len(offerings.Offerings))
 	}
 	for _, planID := range []string{"opencode-go", "opencode-go-plus", "opencode-console"} {
 		for _, modelID := range []string{"deepseek-v4.1-flash", "kimi-k3.1-pro"} {
@@ -125,6 +126,7 @@ func TestFrozenFixtureValid(t *testing.T) {
 		"deepseek-v4.1-flash": 36.8,
 		"kimi-k3.1-pro":       48.6,
 		"glm-5.3":             40.1,
+		"glm-5.3-flash":       35.0,
 	}
 	for modelID, wantScore := range wantScores {
 		records := quality.Evidence[modelID]

@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"math"
+	"time"
 	"unicode/utf8"
 
 	"quotasim/internal/catalog"
@@ -69,11 +70,25 @@ type TaskAssignment struct {
 	PerMonth         int
 }
 
-// ListCost computes the base-token list cost for one task on one offering.
-// Time-profile price-window weighting is intentionally out of scope for T03,
-// so only the base prices are used. A null cache_read price falls back to the
-// input price and emits a warning.
-func ListCost(offering catalog.Offering, task catalog.Task) (float64, []string) {
+// ListCost computes the time-weighted list cost for one task on one offering
+// over the reference week anchored at referenceMonday. The offering's
+// effective multiplier applies to all token prices (input, cache_read, output).
+// A null cache_read price falls back to the input price and emits a warning.
+func ListCost(
+	offering catalog.Offering,
+	task catalog.Task,
+	profile catalog.TimeProfile,
+	referenceMonday time.Time,
+) (float64, []string, error) {
+	multiplier, err := EffectiveMultiplier(offering, profile, referenceMonday)
+	if err != nil {
+		return 0, nil, err
+	}
+	cost, warnings := baseListCost(offering, task)
+	return cost * multiplier, warnings, nil
+}
+
+func baseListCost(offering catalog.Offering, task catalog.Task) (float64, []string) {
 	base := offering.PriceSchedule.Base
 	cacheReadPrice := base.Input
 	var warnings []string
@@ -89,6 +104,11 @@ func ListCost(offering catalog.Offering, task catalog.Task) (float64, []string) 
 		cachedInput*cacheReadPrice +
 		float64(task.OutputTokens)*base.Output) / tokensPerMillion
 	return cost, warnings
+}
+
+func listCostWithMultiplier(offering catalog.Offering, task catalog.Task, multiplier float64) (float64, []string) {
+	cost, warnings := baseListCost(offering, task)
+	return cost * multiplier, warnings
 }
 
 type candidate struct {
@@ -126,6 +146,21 @@ func Compute(in Input) (*Result, error) {
 		}
 	}
 
+	referenceMonday := ReferenceWeekMonday()
+	projection, err := projectTimeProfile(in.Workload.TimeProfile, referenceMonday)
+	if err != nil {
+		return nil, err
+	}
+	multipliers := make(map[string]float64, len(in.Offerings.Offerings))
+	for i := range in.Offerings.Offerings {
+		offering := &in.Offerings.Offerings[i]
+		_, _, multiplier, err := projection.priceShares(offering.PriceSchedule.Windows)
+		if err != nil {
+			return nil, fmt.Errorf("offering %q: %w", offering.ID, err)
+		}
+		multipliers[offering.ID] = multiplier
+	}
+
 	result := &Result{Warnings: []string{}}
 	warningSeen := make(map[string]bool)
 	addWarning := func(w string) {
@@ -137,7 +172,7 @@ func Compute(in Input) (*Result, error) {
 
 	for i := range in.Plans.Plans {
 		plan := &in.Plans.Plans[i]
-		setup, err := computeSetup(plan, in, modelsByID, floorIndex, addWarning)
+		setup, err := computeSetup(plan, in, modelsByID, floorIndex, multipliers, addWarning)
 		if err != nil {
 			return nil, err
 		}
@@ -153,6 +188,7 @@ func computeSetup(
 	in Input,
 	modelsByID map[string]*catalog.Model,
 	floorIndex map[string]int,
+	multipliers map[string]float64,
 	addWarning func(string),
 ) (Setup, error) {
 	payg := plan.Meter == nil
@@ -165,7 +201,7 @@ func computeSetup(
 	}
 
 	for _, task := range in.Workload.Tasks {
-		winner, ok, err := selectCandidate(plan, payg, task, in, modelsByID, floorIndex, addWarning)
+		winner, ok, err := selectCandidate(plan, payg, task, in, modelsByID, floorIndex, multipliers, addWarning)
 		if err != nil {
 			return Setup{}, err
 		}
@@ -224,6 +260,7 @@ func selectCandidate(
 	in Input,
 	modelsByID map[string]*catalog.Model,
 	floorIndex map[string]int,
+	multipliers map[string]float64,
 	addWarning func(string),
 ) (*candidate, bool, error) {
 	var best *candidate
@@ -247,7 +284,7 @@ func selectCandidate(
 		if !eligible {
 			continue
 		}
-		listCost, warnings := ListCost(*offering, task)
+		listCost, warnings := listCostWithMultiplier(*offering, task, multipliers[offering.ID])
 		for _, warning := range warnings {
 			addWarning(warning)
 		}

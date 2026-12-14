@@ -170,12 +170,12 @@ Go 1.27.5 在 `~/.local/bin/go`。
 - Fixture 更新：只允许为 golden #6 补充合成数据：`glm-5.3-flash` 模型 + `opencode-go/glm-5.3-flash` offering（base input `0.15` / cache_read `0.03` / output `0.5`、allowance `60`、windows 空，SPEC 附录 A）+ 一条 `selected: true`、`match: exact`、score 落在 standard `[30,45)` 的合成 evidence；不得改 `catalog/` 生产数据；补后 T03 golden 必须保持不变（`0.005484`/`0.332`/Go `15.4785%`/Plus `7.7393%`/PAYG `$9.9452`）。
 
 **验收项：**
-- [ ] reference week（2026-12-14 周）投影/跨午夜切分/跨周回绕正确；`share_base = 1 - Σ share_w`，partition 覆盖 active profile；未改 T02 catalog 窗口校验
-- [ ] `effective_multiplier = share_base × 1 + Σ share_w × multiplier_w` 按 SPEC §4.1 作用于 offering 全部 token 价格；无窗口/无重叠 multiplier=1
-- [ ] IANA 时区处理正确，`internal/domain` 内含 `time/tzdata`；`Etc/GMT+7`、`Etc/GMT-8`、`America/Vancouver` 可用
-- [ ] golden #6：fixture 固定 UTC−7 工作日 09–18 → share_w 0、multiplier 1、DeepSeek list `$0.005484` 且 daily 选 DeepSeek；`Etc/GMT-8` 工作日 09–18 → share `7/9`、multiplier `16/9`、DeepSeek `$0.009749333` 且 daily 选 GLM-5.3-Flash（burn `0.0094%` vs `0.009749%`）；T03 其它 golden 不变
-- [ ] DST：`America/Vancouver` winter `2025-12-15`（PST UTC−8）→ 本地 09–18 = UTC 17:00–次日 02:00，每周重叠 4h/45h → share_w `4/45`、multiplier `49/45`、DeepSeek list `0.0059714666…`；summer `2025-07-14`（PDT UTC−7）→ UTC 16:00–次日 01:00 无重叠 → multiplier 1、list `0.005484`；断言两季不同且不与 UTC−7 golden 混用
-- [ ] fixture 仅补上述合成 glm-5.3-flash 数据；`catalog/` 生产数据未改；覆盖上述行为的测试
+- [x] reference week（2026-12-14 周）投影/跨午夜切分/跨周回绕正确；`share_base = 1 - Σ share_w`，partition 覆盖 active profile；未改 T02 catalog 窗口校验
+- [x] `effective_multiplier = share_base × 1 + Σ share_w × multiplier_w` 按 SPEC §4.1 作用于 offering 全部 token 价格；无窗口/无重叠 multiplier=1
+- [x] IANA 时区处理正确，`internal/domain` 内含 `time/tzdata`；`Etc/GMT+7`、`Etc/GMT-8`、`America/Vancouver` 可用
+- [x] golden #6：fixture 固定 UTC−7 工作日 09–18 → share_w 0、multiplier 1、DeepSeek list `$0.005484` 且 daily 选 DeepSeek；`Etc/GMT-8` 工作日 09–18 → share `7/9`、multiplier `16/9`、DeepSeek `$0.009749333` 且 daily 选 GLM-5.3-Flash（burn `0.0094%` vs `0.009749%`）；T03 其它 golden 不变
+- [x] DST：`America/Vancouver` winter `2025-12-15`（PST UTC−8）→ 本地 09–18 = UTC 17:00–次日 02:00，每周重叠 4h/45h → share_w `4/45`、multiplier `49/45`、DeepSeek list `0.0059714666…`；summer `2025-07-14`（PDT UTC−7）→ UTC 16:00–次日 01:00 无重叠 → multiplier 1、list `0.005484`；断言两季不同且不与 UTC−7 golden 混用
+- [x] fixture 仅补上述合成 glm-5.3-flash 数据；`catalog/` 生产数据未改；覆盖上述行为的测试
 
 ### Verification
 
@@ -186,6 +186,8 @@ go test -count=1 ./...
 ```
 
 Go 1.27.5 在 `~/.local/bin/go`。
+
+**Status:** done — 验证：`gofmt -l .` 无输出、`go vet ./...` 通过、`go test -count=1 ./...` 通过；独立代码审查 `reviewer-hy4-flash`：阻断/应修均为无（4 条非阻断建议记录：ListCost 双路径注释、projectTimeProfile 可拆 helper、DST 转换日边界、导出面收敛）。
 
 ## 峰值场景、三态 fit、瓶颈与窗口容量
 
