@@ -19,8 +19,8 @@ func TestEmbeddedCatalogFiles(t *testing.T) {
 		}
 	}
 
-	// Require the T04 snapshot files while allowing later catalog files such as
-	// quality.yaml (T05) that //go:embed *.yaml will automatically include.
+	// The catalog embeds only the four YAML snapshot files below; quality
+	// evidence is supplied by the user in a local file and is not embedded.
 	required := []string{
 		"plans.yaml",
 		"models.yaml",

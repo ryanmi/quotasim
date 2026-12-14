@@ -136,12 +136,14 @@ Go 1.27.5 在 `~/.local/bin/go`。
 - 测试使用临时文件或 frozen fixture 构造合成数据；不写生产 quality 数据。
 
 **验收项：**
-- [ ] `catalog/` 仍只有 plans/models/offerings.go/offerings.console 四个 YAML（无 quality.yaml、无第三方分数）；`catalog/embed_test.go` 通过
-- [ ] 默认路径解析按 XDG/`os.UserConfigDir()` 得到 `.../quotasim/quality.yaml`（可用注入 HOME/配置目录测试）
-- [ ] 本地质量文件加载入口复用 schema + 业务校验：合法合成 quality 通过；非法 schema/业务（bands、selected、score、benchmark version 等）被拒绝；显式缺失返回可区分错误
-- [ ] 默认文件缺失的库级 helper/语义可构造空 evidence + 默认 bands（供 CLI warning/unrated 路径使用），不静默编造分数
-- [ ] 不修改 T04 catalog 数据；不嵌入/编写 AA 分数；无运行时联网；不改 `internal/domain`/`cmd`/`internal/cli`
-- [ ] 测试覆盖上述行为；`gofmt -l .`、`go vet ./...`、`go test -count=1 ./...` 通过
+- [x] `catalog/` 仍只有 plans/models/offerings.go/offerings.console 四个 YAML（无 quality.yaml、无第三方分数）；`catalog/embed_test.go` 通过
+- [x] 默认路径解析按 XDG/`os.UserConfigDir()` 得到 `.../quotasim/quality.yaml`（可用注入 HOME/配置目录测试）
+- [x] 本地质量文件加载入口复用 schema + 业务校验：合法合成 quality 通过；非法 schema/业务（bands、selected、score、benchmark version 等）被拒绝；显式缺失返回可区分错误
+- [x] 默认文件缺失的库级 helper/语义可构造空 evidence + 默认 bands（供 CLI warning/unrated 路径使用），不静默编造分数
+- [x] 不修改 T04 catalog 数据；不嵌入/编写 AA 分数；无运行时联网；不改 `internal/domain`/`cmd`/`internal/cli`
+- [x] 测试覆盖上述行为；`gofmt -l .`、`go vet ./...`、`go test -count=1 ./...` 通过
+
+**Status:** done — 验证：`gofmt -l .` 无输出、`go vet ./...` 通过、`go test -count=1 ./...` 通过；独立代码审查 `reviewer-hy4-flash`：阻断/应修均为无（3 条非阻断建议记录：benchmark 常量重复、DefaultQuality 不复用于加载器、负向测试可按层断言）。实现：`LoadQualityFile`、`internal/config` 默认路径/空 quality helper、测试。
 
 ### Verification
 
