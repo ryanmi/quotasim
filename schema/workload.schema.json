@@ -1,0 +1,135 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "quotasim workload.yaml",
+  "type": "object",
+  "required": ["version", "time_profile", "tasks", "quality"],
+  "additionalProperties": false,
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "time_profile": {
+      "type": "object",
+      "required": ["timezone", "active_hours"],
+      "additionalProperties": false,
+      "properties": {
+        "timezone": {
+          "type": "string",
+          "minLength": 1
+        },
+        "active_hours": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": ["days", "start", "end"],
+            "additionalProperties": false,
+            "properties": {
+              "days": {
+                "type": "array",
+                "minItems": 1,
+                "uniqueItems": true,
+                "items": {
+                  "type": "string",
+                  "enum": ["mon", "tue", "wed", "thu", "fri", "sat", "sun"]
+                }
+              },
+              "start": {
+                "type": "string",
+                "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$"
+              },
+              "end": {
+                "type": "string",
+                "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$"
+              }
+            }
+          }
+        }
+      }
+    },
+    "tasks": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "name",
+          "per_month",
+          "input_tokens",
+          "output_tokens",
+          "cache_hit_rate",
+          "quality_floor"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "per_month": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "input_tokens": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "output_tokens": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "cache_hit_rate": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "quality_floor": {
+            "type": "string",
+            "enum": ["frontier", "strong", "standard", "basic"]
+          }
+        }
+      }
+    },
+    "quality": {
+      "type": "object",
+      "required": ["benchmark", "accept_sources"],
+      "additionalProperties": false,
+      "properties": {
+        "benchmark": {
+          "type": "string",
+          "minLength": 1
+        },
+        "accept_sources": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "enum": ["independent"]
+          }
+        }
+      }
+    },
+    "peaks": {
+      "type": "object",
+      "required": ["five_hours", "week"],
+      "additionalProperties": false,
+      "properties": {
+        "five_hours": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "week": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      }
+    }
+  }
+}

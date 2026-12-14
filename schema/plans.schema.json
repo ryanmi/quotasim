@@ -1,0 +1,91 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "quotasim plans.yaml",
+  "type": "object",
+  "required": ["plans"],
+  "additionalProperties": false,
+  "properties": {
+    "plans": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "vendor",
+          "price_usd_month",
+          "meter",
+          "overage",
+          "source_url",
+          "verified_at"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^[a-z0-9][a-z0-9-]*$"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "vendor": {
+            "type": "string",
+            "minLength": 1
+          },
+          "price_usd_month": {
+            "type": "number",
+            "minimum": 0
+          },
+          "meter": {
+            "oneOf": [
+              { "type": "null" },
+              {
+                "type": "object",
+                "required": ["limits"],
+                "additionalProperties": false,
+                "properties": {
+                  "limits": {
+                    "type": "array",
+                    "minItems": 1,
+                    "items": {
+                      "type": "object",
+                      "required": ["span", "limit_pct"],
+                      "additionalProperties": false,
+                      "properties": {
+                        "span": {
+                          "type": "string",
+                          "enum": ["5h", "7d", "30d"]
+                        },
+                        "limit_pct": {
+                          "type": "number",
+                          "exclusiveMinimum": 0,
+                          "maximum": 100
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            ]
+          },
+          "overage": {
+            "type": "string",
+            "enum": ["block", "payg"]
+          },
+          "source_url": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^https?://"
+          },
+          "verified_at": {
+            "type": "string",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+          }
+        }
+      }
+    }
+  }
+}

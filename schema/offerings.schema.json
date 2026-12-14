@@ -1,0 +1,148 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "quotasim offerings YAML",
+  "type": "object",
+  "required": ["offerings"],
+  "additionalProperties": false,
+  "properties": {
+    "offerings": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "model",
+          "plan",
+          "provider",
+          "provider_model_id",
+          "variant",
+          "price_schedule",
+          "allowance_usd",
+          "promo",
+          "train_on_data",
+          "contributor",
+          "source_url",
+          "verified_at",
+          "effective_until",
+          "notes"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^[a-z0-9][a-z0-9._/-]*$"
+          },
+          "model": {
+            "type": "string",
+            "minLength": 1
+          },
+          "plan": {
+            "type": "string",
+            "minLength": 1
+          },
+          "provider": {
+            "type": "string",
+            "minLength": 1
+          },
+          "provider_model_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "variant": {
+            "type": "string",
+            "minLength": 1
+          },
+          "price_schedule": {
+            "type": "object",
+            "required": ["base", "windows"],
+            "additionalProperties": false,
+            "properties": {
+              "base": {
+                "type": "object",
+                "required": ["input", "cache_read", "output"],
+                "additionalProperties": false,
+                "properties": {
+                  "input": {
+                    "type": "number",
+                    "minimum": 0
+                  },
+                  "cache_read": {
+                    "type": ["number", "null"],
+                    "minimum": 0
+                  },
+                  "output": {
+                    "type": "number",
+                    "minimum": 0
+                  }
+                }
+              },
+              "windows": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": ["days", "start", "end", "multiplier"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "days": {
+                      "type": "array",
+                      "minItems": 1,
+                      "uniqueItems": true,
+                      "items": {
+                        "type": "string",
+                        "enum": ["mon", "tue", "wed", "thu", "fri", "sat", "sun"]
+                      }
+                    },
+                    "start": {
+                      "type": "string",
+                      "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$"
+                    },
+                    "end": {
+                      "type": "string",
+                      "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$"
+                    },
+                    "multiplier": {
+                      "type": "number",
+                      "exclusiveMinimum": 0
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "allowance_usd": {
+            "type": ["number", "null"],
+            "exclusiveMinimum": 0
+          },
+          "promo": {
+            "type": "boolean"
+          },
+          "train_on_data": {
+            "type": "boolean"
+          },
+          "contributor": {
+            "type": "boolean"
+          },
+          "source_url": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^https?://"
+          },
+          "verified_at": {
+            "type": "string",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+          },
+          "effective_until": {
+            "type": ["string", "null"],
+            "minLength": 1,
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}(T[0-9]{2}:[0-9]{2}:[0-9]{2}Z)?$"
+          },
+          "notes": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,342 @@
+# Frozen math fixture for quotasim golden tests (SPEC §8).
+# Decoupled from the production catalog snapshot; Console PAYG mirrors Go base
+# prices here for demonstration only (SPEC §6.1).
+clock: "2026-12-14T00:00:00Z"
+
+plans:
+  - id: opencode-go
+    name: OpenCode Go
+    vendor: OpenCode
+    price_usd_month: 10
+    meter:
+      limits:
+        - { span: 5h,  limit_pct: 20 }
+        - { span: 7d,  limit_pct: 50 }
+        - { span: 30d, limit_pct: 100 }
+    overage: block
+    source_url: https://opencode.ai/docs/console/go/
+    verified_at: 2026-12-14
+
+  - id: opencode-go-plus
+    name: OpenCode Go Plus
+    vendor: OpenCode
+    price_usd_month: 40
+    meter:
+      limits:
+        - { span: 5h,  limit_pct: 20 }
+        - { span: 7d,  limit_pct: 50 }
+        - { span: 30d, limit_pct: 100 }
+    overage: block
+    source_url: https://opencode.ai/docs/console/go/
+    verified_at: 2026-12-14
+
+  - id: opencode-console
+    name: OpenCode Console (PAYG)
+    vendor: OpenCode
+    price_usd_month: 0
+    meter: null
+    overage: payg
+    source_url: https://opencode.ai/docs/console/models/
+    verified_at: 2026-12-14
+
+models:
+  - id: deepseek-v4.1-flash
+    name: DeepSeek V4.1 Flash
+    vendor: DeepSeek
+    context: 1000000
+    open_weights: true
+    family: deepseek-flash
+    release_date: 2026-10-17
+
+  - id: kimi-k3.1-pro
+    name: Kimi K3.1 Pro
+    vendor: Moonshot AI
+    context: 262144
+    open_weights: false
+    family: kimi
+    release_date: 2026-11-15
+
+  - id: glm-5.3
+    name: GLM-5.3
+    vendor: Zhipu AI
+    context: 200000
+    open_weights: true
+    family: glm
+    release_date: 2026-09-01
+
+offerings:
+  - id: opencode-go/deepseek-v4.1-flash
+    model: deepseek-v4.1-flash
+    plan: opencode-go
+    provider: opencode
+    provider_model_id: deepseek-v4.1-flash
+    variant: deepseek-v4.1-flash-1017
+    price_schedule:
+      base:
+        input: 0.15
+        cache_read: 0.003
+        output: 0.60
+      windows:
+        - days: [mon, tue, wed, thu, fri]
+          start: "01:00"
+          end: "04:00"
+          multiplier: 2.0
+        - days: [mon, tue, wed, thu, fri]
+          start: "06:00"
+          end: "10:00"
+          multiplier: 2.0
+    allowance_usd: 100
+    promo: false
+    train_on_data: false
+    contributor: false
+    source_url: https://opencode.ai/inference/go/v1/models
+    verified_at: 2026-12-14
+    effective_until: null
+    notes: "frozen fixture; peak hours are UTC weekdays (SPEC §5.4)"
+
+  - id: opencode-go-plus/deepseek-v4.1-flash
+    model: deepseek-v4.1-flash
+    plan: opencode-go-plus
+    provider: opencode
+    provider_model_id: deepseek-v4.1-flash
+    variant: deepseek-v4.1-flash-1017
+    price_schedule:
+      base:
+        input: 0.15
+        cache_read: 0.003
+        output: 0.60
+      windows:
+        - days: [mon, tue, wed, thu, fri]
+          start: "01:00"
+          end: "04:00"
+          multiplier: 2.0
+        - days: [mon, tue, wed, thu, fri]
+          start: "06:00"
+          end: "10:00"
+          multiplier: 2.0
+    allowance_usd: 200
+    promo: false
+    train_on_data: false
+    contributor: false
+    source_url: https://opencode.ai/inference/go/v1/models
+    verified_at: 2026-12-14
+    effective_until: null
+    notes: "frozen fixture; Go Plus allowance is 2x Go"
+
+  - id: opencode-console/deepseek-v4.1-flash
+    model: deepseek-v4.1-flash
+    plan: opencode-console
+    provider: opencode
+    provider_model_id: deepseek-v4.1-flash
+    variant: deepseek-v4.1-flash-1017
+    price_schedule:
+      base:
+        input: 0.15
+        cache_read: 0.003
+        output: 0.60
+      windows: []
+    allowance_usd: null
+    promo: false
+    train_on_data: false
+    contributor: false
+    source_url: https://opencode.ai/docs/console/models/
+    verified_at: 2026-12-14
+    effective_until: null
+    notes: "frozen fixture; demo Console price equals Go base prices (SPEC §6.1)"
+
+  - id: opencode-go/kimi-k3.1-pro
+    model: kimi-k3.1-pro
+    plan: opencode-go
+    provider: opencode
+    provider_model_id: kimi-k3.1-pro
+    variant: kimi-k3.1-pro
+    price_schedule:
+      base:
+        input: 2
+        cache_read: 0.2
+        output: 10
+      windows: []
+    allowance_usd: 60
+    promo: false
+    train_on_data: false
+    contributor: false
+    source_url: https://opencode.ai/inference/go/v1/models
+    verified_at: 2026-12-14
+    effective_until: null
+    notes: "frozen fixture"
+
+  - id: opencode-go-plus/kimi-k3.1-pro
+    model: kimi-k3.1-pro
+    plan: opencode-go-plus
+    provider: opencode
+    provider_model_id: kimi-k3.1-pro
+    variant: kimi-k3.1-pro
+    price_schedule:
+      base:
+        input: 2
+        cache_read: 0.2
+        output: 10
+      windows: []
+    allowance_usd: 120
+    promo: false
+    train_on_data: false
+    contributor: false
+    source_url: https://opencode.ai/inference/go/v1/models
+    verified_at: 2026-12-14
+    effective_until: null
+    notes: "frozen fixture; Go Plus allowance is 2x Go"
+
+  - id: opencode-console/kimi-k3.1-pro
+    model: kimi-k3.1-pro
+    plan: opencode-console
+    provider: opencode
+    provider_model_id: kimi-k3.1-pro
+    variant: kimi-k3.1-pro
+    price_schedule:
+      base:
+        input: 2
+        cache_read: 0.2
+        output: 10
+      windows: []
+    allowance_usd: null
+    promo: false
+    train_on_data: false
+    contributor: false
+    source_url: https://opencode.ai/docs/console/models/
+    verified_at: 2026-12-14
+    effective_until: null
+    notes: "frozen fixture; demo Console price equals Go base prices (SPEC §6.1)"
+
+  - id: opencode-go/glm-5.3
+    model: glm-5.3
+    plan: opencode-go
+    provider: opencode
+    provider_model_id: glm-5.3
+    variant: glm-5.3
+    price_schedule:
+      base:
+        input: 1.4
+        cache_read: 0.26
+        output: 4.4
+      windows: []
+    allowance_usd: 200
+    promo: false
+    train_on_data: false
+    contributor: false
+    source_url: https://opencode.ai/inference/go/v1/models
+    verified_at: 2026-12-14
+    effective_until: null
+    notes: "frozen fixture"
+
+  - id: opencode-go-plus/glm-5.3
+    model: glm-5.3
+    plan: opencode-go-plus
+    provider: opencode
+    provider_model_id: glm-5.3
+    variant: glm-5.3
+    price_schedule:
+      base:
+        input: 1.4
+        cache_read: 0.26
+        output: 4.4
+      windows: []
+    allowance_usd: 400
+    promo: false
+    train_on_data: false
+    contributor: false
+    source_url: https://opencode.ai/inference/go/v1/models
+    verified_at: 2026-12-14
+    effective_until: null
+    notes: "frozen fixture; Go Plus allowance is 2x Go"
+
+  - id: opencode-console/glm-5.3
+    model: glm-5.3
+    plan: opencode-console
+    provider: opencode
+    provider_model_id: glm-5.3
+    variant: glm-5.3
+    price_schedule:
+      base:
+        input: 1.4
+        cache_read: 0.26
+        output: 4.4
+      windows: []
+    allowance_usd: null
+    promo: false
+    train_on_data: false
+    contributor: false
+    source_url: https://opencode.ai/docs/console/models/
+    verified_at: 2026-12-14
+    effective_until: null
+    notes: "frozen fixture; demo Console price equals Go base prices (SPEC §6.1)"
+
+quality:
+  benchmark:
+    id: aa-coding-agent
+    version: "2.1"
+    source_url: https://artificialanalysis.ai/agents/coding-agents
+    measured_at: 2026-12-12
+
+  bands:
+    - { id: frontier, min: 55 }
+    - { id: strong,   min: 45 }
+    - { id: standard, min: 30 }
+    - { id: basic,    min: 0 }
+
+  evidence:
+    deepseek-v4.1-flash:
+      - variant: DeepSeek V4.1 Flash 1017
+        benchmark_model_id: deepseek-v4-1-flash
+        harness: deepseek-harness
+        score: 36.8
+        source: independent
+        source_url: https://artificialanalysis.ai/agents/coding-agents
+        measured_at: 2026-12-12
+        match: exact
+        selected: true
+    kimi-k3.1-pro:
+      - variant: Kimi K3.1 Pro
+        benchmark_model_id: kimi-3-1-pro
+        harness: kimi-code-cli
+        score: 48.6
+        source: independent
+        source_url: https://artificialanalysis.ai/agents/coding-agents
+        measured_at: 2026-12-12
+        match: exact
+        selected: true
+    glm-5.3:
+      - variant: GLM-5.3
+        benchmark_model_id: glm-5-3
+        harness: opencode
+        score: 40.1
+        source: independent
+        source_url: https://artificialanalysis.ai/agents/coding-agents
+        measured_at: 2026-12-12
+        match: exact
+        selected: true
+
+workload:
+  version: 1
+  time_profile:
+    timezone: Etc/GMT+7
+    active_hours:
+      - { days: [mon, tue, wed, thu, fri], start: "09:00", end: "18:00" }
+  tasks:
+    - name: daily
+      per_month: 300
+      input_tokens: 40000
+      output_tokens: 6000
+      cache_hit_rate: 0.7
+      quality_floor: standard
+    - name: hard
+      per_month: 25
+      input_tokens: 120000
+      output_tokens: 20000
+      cache_hit_rate: 0.5
+      quality_floor: strong
+  quality:
+    benchmark: aa-coding-agent@2.1
+    accept_sources: [independent]
+  peaks:
+    five_hours: { daily: 12, hard: 2 }
+    week: { daily: 90, hard: 8 }

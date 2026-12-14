@@ -34,11 +34,13 @@ Work the **frontier**: any ticket whose blockers are all done. For a purely line
 - frozen fixture 与生产 catalog 快照解耦（不混入 catalog/ 生产数据），使用固定时钟 `2026-12-14T00:00:00Z` 与固定偏移时区 `Etc/GMT+7`。
 
 **验收项：**
-- [ ] workload / plans / models / offerings / quality 的 JSON Schema 已嵌入并通过 schema 测试
-- [ ] YAML→JSON 转换后执行 schema 校验的加载路径可用，非法输入被拒绝
-- [ ] frozen math fixture 使用固定时钟 `2026-12-14T00:00:00Z` 与固定偏移时区 `Etc/GMT+7`，覆盖 daily/hard 任务、peaks、三 plan 及所需 offerings/quality evidence
-- [ ] 业务校验基础设施覆盖 SPEC §7 全部 bounds：token/count 非负、prices ≥ 0、cache_hit_rate ∈ [0,1]、per_month ≥ 0、peak counts 非负且 ≤ per_month、metered allowance > 0、multiplier > 0、active duration > 0、quality score ∈ [0,100]、bands ordered/gapless、price windows 不重叠、active intervals 非空
-- [ ] 合法夹具通过校验；上述每一条边界违规类都有对应负向夹具/测试并断言被拒绝
+- [x] workload / plans / models / offerings / quality 的 JSON Schema 已嵌入并通过 schema 测试
+- [x] YAML→JSON 转换后执行 schema 校验的加载路径可用，非法输入被拒绝
+- [x] frozen math fixture 使用固定时钟 `2026-12-14T00:00:00Z` 与固定偏移时区 `Etc/GMT+7`，覆盖 daily/hard 任务、peaks、三 plan 及所需 offerings/quality evidence
+- [x] 业务校验基础设施覆盖 SPEC §7 全部 bounds：token/count 非负、prices ≥ 0、cache_hit_rate ∈ [0,1]、per_month ≥ 0、peak counts 非负且 ≤ per_month、metered allowance > 0、multiplier > 0、active duration > 0、quality score ∈ [0,100]、bands ordered/gapless、price windows 不重叠、active intervals 非空
+- [x] 合法夹具通过校验；上述每一条边界违规类都有对应负向夹具/测试并断言被拒绝
+
+**Status:** done — 验证：`gofmt -l .` 无输出、`go vet ./...` 通过、`go test -count=1 ./...` 通过；独立代码审查 `reviewer-hy4-flash` 发现 1 条应修（非周日跨午夜 price window 区间展开误判重叠）→ 同 worker 修复并补正向回归 → 复审通过；非阻断建议（`FS()` 引用、`LoadX` 重复）记录留待后续。
 
 ### Verification
 
