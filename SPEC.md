@@ -82,7 +82,7 @@ list_cost(task) = ( input_uncached × input_price
                   / 1,000,000 × effective_multiplier
 ```
 
-其中 `input_uncached = input_tokens × (1 - cache_hit_rate)`，`input_cached = input_tokens × cache_hit_rate`。`share_w` 必须覆盖整个 active profile：price windows 与隐式 1× base 共同构成一个 partition，`share_base + Σ share_w = 1`；windows 不允许重叠或留空洞。时间画像按一个明确的 reference week（golden fixture 固定日期/offset）投影；DST、跨午夜按 IANA zone 处理，测试用固定 offset 或显式 summer/winter case。
+其中 `input_uncached = input_tokens × (1 - cache_hit_rate)`，`input_cached = input_tokens × cache_hit_rate`。`share_w` 必须覆盖整个 active profile：price windows 与隐式 1× base 共同构成一个 partition，`share_base + Σ share_w = 1`；windows 不允许重叠或留空洞。时间画像按一个明确的 reference week（固定为 2026-12-14 周，周一锚点）投影；DST、跨午夜按 IANA zone 处理，测试用固定 offset 或显式 summer/winter case。
 
 v0.1 假设 multiplier 作用于该 offering 的全部 token 价格；如果未来某模型对 input/output 使用不同 multiplier，再扩展 price schedule。v0.1 不单独建模 cache write：未命中缓存的 input 部分按 input price 计。对当前 31 个 Go chat 模型，cache write 要么不存在，要么等于 input price；v0.2 再支持 `cache_write` 和 `cache_write_rate`。
 
@@ -404,7 +404,7 @@ peaks:
   week:       { daily: 90, hard: 8 }
 ```
 
-`time_profile` 默认从系统时区取；`init` 写工作日 09–18。用户可以加多个 active interval；引擎按周投影并计算 price window 的 share。`active_hours` 的 `start` 为 inclusive，`end` 为 exclusive。`Etc/GMT+7` 是固定 UTC−7 的 golden fixture；`init` 必须验证系统时区是有效 IANA zone，否则提示或回退 UTC；Windows 构建 import `time/tzdata`。`America/Vancouver` 在 2026-12-14 是 UTC−8，不能和 UTC−7 的 golden 数字混用；DST 用单独的 summer/winter case 测。
+`time_profile` 默认从系统时区取；`init` 写工作日 09–18。用户可以加多个 active interval；引擎按周投影并计算 price window 的 share。`active_hours` 的 `start` 为 inclusive，`end` 为 exclusive。`Etc/GMT+7` 是固定 UTC−7 的 golden fixture；`init` 必须验证系统时区是有效 IANA zone，否则提示或回退 UTC；Windows 构建 import `time/tzdata`。`America/Vancouver` 的时区规则随 `time/tzdata` 变化（当前 tzdata 中 2026-12-14 已是 MST UTC−7，不能假设 UTC−8）；DST 用单独的 summer/winter case 测：固定 `2025-07-14`（PDT UTC−7）与 `2025-12-15`（PST UTC−8），不与 UTC−7 golden 数字混用。
 
 `peaks` 可选。每类 peak 次数必须 ≤ `per_month`；不可能的场景是校验错误。没有 `peaks` 时 `fit=unknown`（monthly 可 fit，但 5h/weekly 未检查），并输出 window capacity，不能写成无条件 fit。
 
@@ -548,7 +548,7 @@ Kimi K3.1 Pro     Go     0.332        0.553%     0.0553           strong (kimi-c
 3. **Step 5 vs GLM-5.3**：hard list `$0.12` vs `$0.1876`；burn `0.2000%` vs `0.0938%`；Step 5 的 burn/effective unit cost 是 GLM-5.3 的 `2.1322×`（GLM-5.3 更低）。Step 5 的 AA 35.8 是 `Step 5 Preview`，variant mismatch → unrated；断言它不继承 Preview、不是 hard eligible；文案写 “burn/effective unit cost”，不是 “actual bill cheaper”。
 4. **Go Plus 单位额度**：DeepSeek/Kimi/GLM/Hy4 flash/MiMo flash 的 `unit_allowance` 在 Plus 是 Go 的 `0.5×`；MiniMax M4/Hy4/LongCat 是 `1.0×`；Step 5/GLM-5.3-Flash 是 `0.75×`；warning 仅对 <1.0。
 5. **Quality band / sensitivity / harness**：GLM-5.3=40.1（OpenCode，standard）、Kimi=48.6（kimi-code-cli，strong）；hard floor=strong → Kimi eligible；Kimi（selected）costs `5.9×` as much as GLM-5.3（below floor），Kimi costs `7.3×` as much as MiniMax M3（unrated，`0.076%` burn）；sensitivity 同时列出两类原因。合成一条 OpenCode 40.1 vs 其他 harness 46 的 evidence，断言 selected OpenCode 记录使模型为 standard，禁止静默取 max。
-6. **Time profile / daily assignment**：fixed UTC−7 工作日 09–18 → Go 峰值不重叠，DeepSeek list `$0.005484`、burn `0.005484%`；GLM-5.3-Flash `$0.00564`、burn `0.0094%` → DeepSeek 胜。fixed UTC+8 工作日 09–18 → Go 峰值 share `7/9`、multiplier `16/9`，DeepSeek `$0.009749333`、burn `0.009749%` → GLM-5.3-Flash 略胜。断言两种时区不同 assignment；`America/Vancouver` 在 Dec 14 是 UTC−8，单独测 DST，不混用 UTC−7 数字。
+6. **Time profile / daily assignment**：fixed UTC−7 工作日 09–18 → Go 峰值不重叠，DeepSeek list `$0.005484`、burn `0.005484%`；GLM-5.3-Flash `$0.00564`、burn `0.0094%` → DeepSeek 胜。fixed UTC+8 工作日 09–18 → Go 峰值 share `7/9`、multiplier `16/9`，DeepSeek `$0.009749333`、burn `0.009749%` → GLM-5.3-Flash 略胜。断言两种时区不同 assignment；`America/Vancouver` DST 用固定 `2025-07-14`（PDT UTC−7）与 `2025-12-15`（PST UTC−8）单独测，不混用 UTC−7 golden 数字；winter share_w `4/45`、multiplier `49/45`、DeepSeek list `0.0059714666…`，summer multiplier `1`、list `0.005484`。
 7. **Peak window**：独立 fixture：hard `per_month=100`、`five_hours=40`、`week=40`；Kimi monthly `55.333%`，5h `22.133% > 20%`，week `22.133% < 50%` → `fit=no`，bottleneck 5h（ratio `1.10665`）；peaks ≤ per_month。没有 peaks 时 `fit=unknown`（monthly only），Kimi 的 window capacity：5h=36、week=90、month=180；断言不写无条件 fit。
 8. **Free/training/unmetered**：promo/train_on_data/unmetered 是 offering flags，默认排除；`--include-free` / `--allow-training` 只控制可见性；unmetered 不参与 burn ranking；`--all` 标 `unrated`/`promo`/`train_on_data`/`unmetered`/`below_floor`。
 9. **No fit / PAYG**：构造超大 workload；Go/Plus blocked；PAYG feasible → `recommended_subscription=null`、`cheapest_overall=opencode-console`；若 Console offering 缺失 → 无可行 setup，exit 2、两个推荐字段 null。

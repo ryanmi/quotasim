@@ -161,11 +161,31 @@ Go 1.27.5 在 `~/.local/bin/go`。
 
 **Blocked by:** 月度成本、烧池与自动分配引擎 + 第一批 golden
 
-- [ ] active intervals 按 reference week 投影到 UTC；`share_base + Σ share_w = 1`，price windows 不允许重叠或留空洞
-- [ ] `effective_multiplier = share_base × 1 + Σ share_w × multiplier_w` 并按 SPEC §4.1 公式作用于 offering 全部 token 价格
-- [ ] IANA 时区处理正确，程序内含 `time/tzdata`；`Etc/GMT+7`、`Etc/GMT-8`、`America/Vancouver` 可用
-- [ ] golden #6：固定 UTC−7 工作日 09–18 → DeepSeek list `$0.005484` 且 daily 选 DeepSeek；固定 UTC+8 → share `7/9`、multiplier `16/9`、DeepSeek `$0.009749333` 且 GLM-5.3-Flash 略胜
-- [ ] 单独的 `America/Vancouver` 冬/夏 DST 测试通过，不与 UTC−7 golden 数字混用
+**技术选型、范围与投影规则：**
+- 时间投影与 list cost 加权仍在 `internal/domain/`（`ListCost`/`Compute`）实现，纯 Go 标准库；`time/tzdata` blank import 放在 `internal/domain`（不改 `cmd/`）；不改 `internal/catalog` 校验逻辑（窗口重叠/跨午夜校验沿用 T02 的 `validatePriceSchedule`，不在引擎重复实现）、不改 `catalog/` 生产 YAML 数据（T04）、不碰 `cmd/`/`internal/cli/`。
+- 范围边界：不实现 T07（peaks/三态 fit/bottleneck/window capacity）、T08（质量选择/分档/sensitivity）、CLI 接线、运行时联网、catalog-sync；不引入新依赖。
+- Reference week：固定锚点为 `2026-12-14`（周一，SPEC §8 固定时钟所在周）的本地日历周（Mon 00:00–next Mon 00:00）；将其 `time_profile.active_hours` 按 IANA zone 投影到 UTC；`start` inclusive、`end` exclusive；跨午夜 interval 切分后映射到 UTC 周（Mon 00:00 UTC 起 7 天），跨周溢出的部分回绕到周起点（mod 7 days），与 offering 的 UTC 周窗口对齐。
+- 对每个 offering，按投影后 active 区间与 `price_schedule.windows` 的重叠时长比例得到各 `share_w`；由构造取 `share_base = 1 - Σ share_w`，保证 `share_base + Σ share_w = 1`（窗口合法性由 T02 校验保证，不在引擎重复检测空洞/重叠）；`effective_multiplier = share_base × 1 + Σ share_w × multiplier_w`；将 multiplier 作用于 SPEC §4.1 全部 token 价格（input/cache_read/output），对每个 offering × task 计算加权 list cost；无窗口/无重叠时 multiplier = 1。
+- DST 测试日期（Go 1.27.5 `time/tzdata` 实测 `America/Vancouver` 在 2026-12-14 已是 MST UTC−7，不能假设 UTC−8）：winter 固定 `2025-12-15`（周一，PST UTC−8），summer 固定 `2025-07-14`（周一，PDT UTC−7）；不与 UTC−7 golden 数字混用。
+- Fixture 更新：只允许为 golden #6 补充合成数据：`glm-5.3-flash` 模型 + `opencode-go/glm-5.3-flash` offering（base input `0.15` / cache_read `0.03` / output `0.5`、allowance `60`、windows 空，SPEC 附录 A）+ 一条 `selected: true`、`match: exact`、score 落在 standard `[30,45)` 的合成 evidence；不得改 `catalog/` 生产数据；补后 T03 golden 必须保持不变（`0.005484`/`0.332`/Go `15.4785%`/Plus `7.7393%`/PAYG `$9.9452`）。
+
+**验收项：**
+- [ ] reference week（2026-12-14 周）投影/跨午夜切分/跨周回绕正确；`share_base = 1 - Σ share_w`，partition 覆盖 active profile；未改 T02 catalog 窗口校验
+- [ ] `effective_multiplier = share_base × 1 + Σ share_w × multiplier_w` 按 SPEC §4.1 作用于 offering 全部 token 价格；无窗口/无重叠 multiplier=1
+- [ ] IANA 时区处理正确，`internal/domain` 内含 `time/tzdata`；`Etc/GMT+7`、`Etc/GMT-8`、`America/Vancouver` 可用
+- [ ] golden #6：fixture 固定 UTC−7 工作日 09–18 → share_w 0、multiplier 1、DeepSeek list `$0.005484` 且 daily 选 DeepSeek；`Etc/GMT-8` 工作日 09–18 → share `7/9`、multiplier `16/9`、DeepSeek `$0.009749333` 且 daily 选 GLM-5.3-Flash（burn `0.0094%` vs `0.009749%`）；T03 其它 golden 不变
+- [ ] DST：`America/Vancouver` winter `2025-12-15`（PST UTC−8）→ 本地 09–18 = UTC 17:00–次日 02:00，每周重叠 4h/45h → share_w `4/45`、multiplier `49/45`、DeepSeek list `0.0059714666…`；summer `2025-07-14`（PDT UTC−7）→ UTC 16:00–次日 01:00 无重叠 → multiplier 1、list `0.005484`；断言两季不同且不与 UTC−7 golden 混用
+- [ ] fixture 仅补上述合成 glm-5.3-flash 数据；`catalog/` 生产数据未改；覆盖上述行为的测试
+
+### Verification
+
+```bash
+gofmt -l .        # 必须无输出
+go vet ./...
+go test -count=1 ./...
+```
+
+Go 1.27.5 在 `~/.local/bin/go`。
 
 ## 峰值场景、三态 fit、瓶颈与窗口容量
 
