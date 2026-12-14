@@ -5,7 +5,7 @@
 >
 > **Slogan**：Simulate your AI plan before you pay for it.
 >
-> **v0.1 边界**：OpenCode Go / Go Plus / Console PAYG + 31 个 Go chat 模型 + 单源质量分。
+> **v0.1 边界**：OpenCode Go / Go Plus / Console PAYG + 31 个 Go chat 模型 + 单源质量分（质量证据由用户本地提供，仓库不分发第三方质量数据）。
 > Ollama、年付、payg overflow、多源质量、Go Teams 是 v0.2。README 和 `--help` 必须写清这些不答。
 
 领域术语以 [`CONTEXT.md`](./CONTEXT.md) 为准；架构决定见 [`docs/adr/`](./docs/adr/)。
@@ -31,6 +31,7 @@
 - 不做 Web UI、账号、云同步；纯本地 CLI。
 - 不内置“模型智力排名”作为真理；质量分来自 benchmark，带 benchmark/version/variant/harness/source/date。
 - 不在 v0.1 使用 BenchLM 数据；BenchLM 作为 v0.2 多源质量证据提供方（ADR-0017）。
+- 不在仓库内嵌入或分发第三方 benchmark 质量分数；v0.1 的质量证据由用户本地 `quality.yaml` 提供（ADR-0018）。
 - 不在运行时抓取价格；v0.1 不包含 `catalog-sync` / live drift CI，使用人工 review 的嵌入快照 + `--catalog`；`catalog-sync` 推到 v0.1.1/v0.2。
 - 不做 Ollama Pro/Max、年付/3/6/12 月 term、payg overflow、Go Teams、多套餐 portfolio（v0.2）。
 - 不做 decision/embedding 模型（它们的 task shape 与 coding chat 不同）。
@@ -139,7 +140,7 @@ PAYG 没有 meter/allowance：`burn` 显示 `—`，`effective cost = list cost`
 
 ### 4.4 质量资格
 
-v0.1 只用一个 benchmark：**Artificial Analysis Coding Agent Index v2.1**，快照 2026-12-12。
+v0.1 只支持单一 benchmark 契约 **Artificial Analysis Coding Agent Index v2.1** 格式（`aa-coding-agent@2.1`）；质量证据由用户本地提供：默认 `~/.config/quotasim/quality.yaml`，`--quality FILE` 可覆盖。**仓库不分发任何第三方质量分数（ADR-0018）**；默认文件缺失时所有模型按 unrated 处理并 warning（可用 `--allow-unrated`）；显式 `--quality` 路径缺失或非法为配置错误。
 
 - 每个模型/offering 存**一条 selected** quality evidence（benchmark、version、variant、harness、score 0–100、source、source_url、measured_at），并可有 optional alternates。`selected: true` 必须恰好一条；选择规则：variant 精确匹配优先，其次 OpenCode harness，否则一条经过 review 的独立记录；**禁止静默取最大值**。`harness` 必须记录，输出标注“分数来自 X harness，不一定是 OpenCode”。
 - evidence 增加 `match: exact | unknown | mismatch` 和 benchmark 侧 `variant`。`unknown` / `mismatch` 一律按 `unrated` 处理；不能把 `Step 5 Preview` 的分数继承给 Go 的 `step-5`。
@@ -153,7 +154,7 @@ v0.1 只用一个 benchmark：**Artificial Analysis Coding Agent Index v2.1**，
 - **Unrated** = 没有该 benchmark 的 selected exact evidence：默认不参与自动分配；`--all` 可见，`--allow-unrated` 可强制加入并标记。
 - **Promo / Train-on-data / unmetered**：promo / train_on_data 默认不参与；`--include-free` / `--allow-training` 只让它们可见。`allowance_usd: null` 的 unmetered promo 即使可见也不参与自动分配（不能算 burn）。
 - **Quality sensitivity**：对每个 task × plan 输出“最便宜的 excluded 候选”、原因（below floor / unrated / promo / training / unmetered）、以及成本差。文案写“selected model costs X× as much”或“burn is X× higher”，不要写“X× cheaper”，也不要暗示订阅账单省了钱。
-- v0.1 的 bands 是默认值，可在 `catalog/quality.yaml` 调整；golden test 固定当前值。v0.2 支持多 benchmark `any_of`、vendor/user evidence。
+- v0.1 的 bands 默认值可在用户本地 `quality.yaml` 调整；本地文件缺失时使用冻结默认 bands；golden test 固定当前值。v0.2 支持多 benchmark `any_of`、vendor/user evidence。
 
 ### 4.5 任务分配
 
@@ -196,7 +197,6 @@ catalog/
   models.yaml           # 31 个 Go chat 模型
   offerings.go.yaml     # Go / Go Plus offerings
   offerings.console.yaml# Console PAYG offerings
-  quality.yaml          # selected AA evidence + bands（手工/PR）
 schema/
   embed.go              # package schema; //go:embed *.json
   plans.schema.json
@@ -206,7 +206,7 @@ schema/
   workload.schema.json
 ```
 
-`embed.go` 必须和它要嵌入的文件在同一目录；`go:embed` 不允许 `../`。因此 `catalog/embed.go` 与 `schema/embed.go` 各自成包，`internal/catalog` 只负责加载/校验。v0.1 的 catalog 是**提交进仓库、人工 review 的快照**，不是 build 时生成；`--catalog DIR` 可覆盖。运行时不联网。
+`embed.go` 必须和它要嵌入的文件在同一目录；`go:embed` 不允许 `../`。因此 `catalog/embed.go` 与 `schema/embed.go` 各自成包，`internal/catalog` 只负责加载/校验。v0.1 的 catalog 是**提交进仓库、人工 review 的价格/额度/模型快照**，不是 build 时生成；`--catalog DIR` 可覆盖。运行时不联网。`catalog/` 不包含质量数据；用户本地质量证据文件（格式见 `quality.schema.json`，§5.5）位于默认 `~/.config/quotasim/quality.yaml` 或由 `--quality FILE` 指定。
 
 ### 5.2 plans.yaml
 
@@ -312,7 +312,9 @@ offerings:
 - 每条价格必须有 `source_url` + `verified_at`；`verified_at` 超过 30 天时 `compare`/`rank` 警告。
 - 零 list cost + 正 allowance：burn=0、effective=0、capacity=`∞`，显式显示；unmetered（allowance null）没有容量。
 
-### 5.5 quality.yaml
+### 5.5 quality.yaml（用户本地文件，仓库不分发）
+
+仓库不提交或嵌入生产质量证据；用户通过默认 `~/.config/quotasim/quality.yaml` 或 `--quality FILE` 提供本地质量文件。格式沿用 `schema/quality.schema.json`（`aa-coding-agent@2.1` 契约）；仓库只附带 schema、测试用 frozen fixture（合成/示例值）与加载校验代码。用户须自行确保本地质量数据的使用/存储符合其来源条款。以下为格式示例：
 
 ```yaml
 benchmark:
@@ -361,7 +363,7 @@ evidence:
   # ... 只列有分的模型；没有条目的模型 = unrated
 ```
 
-- v0.1 的 `source` 只有 `independent`；`--allow-vendor` 是 v0.2。
+- 本地质量文件由用户提供；仓库不提供该文件。v0.1 的 `source` 只有 `independent`；`--allow-vendor` 是 v0.2。
 - **每个模型/offering 恰好一条 `selected: true`**。选择规则：`match=exact` 优先；同分下 OpenCode harness 优先；否则一条经过 review 的独立记录。禁止静默取最大值；alternates 可保留但不参与 eligibility。
 - `match: exact | unknown | mismatch`；`unknown`/`mismatch` 一律按 `unrated` 处理。`variant` 记录 benchmark 侧的模型名，`benchmark_model_id` 记录来源侧 ID；offering 的 `variant`/`provider_model_id` 必须能映射到它。
 - score 必须在 0–100；bands 必须 ordered/gapless，`basic.min=0`，第一个 band 覆盖最低分，不能有 gap/overlap。
@@ -410,12 +412,12 @@ peaks:
 
 ### 5.7 Catalog snapshot（v0.1）与 catalog-sync（v0.1.1/v0.2）
 
-**v0.1**：仓库提交一份人工 review 的 31 模型快照（`catalog/*.yaml`），包含 Go / Go Plus / Console offerings、price schedule、allowance、variant、quality evidence、`source_url`、`verified_at`。可以用一次性 bootstrap 脚本生成草稿，但该脚本不随 CLI 发布、不进 CI；提交前必须逐项 review。`--catalog DIR` 可覆盖。运行时只读嵌入快照，不联网；`verified_at` 超过 30 天时警告。
+**v0.1**：仓库提交一份人工 review 的 31 模型价格/模型快照（`catalog/*.yaml`），包含 Go / Go Plus / Console offerings、price schedule、allowance、variant、`source_url`、`verified_at`；**不包含 quality evidence**（质量证据由用户本地质量文件提供，ADR-0018）。可以用一次性 bootstrap 脚本生成草稿，但该脚本不随 CLI 发布、不进 CI；提交前必须逐项 review。`--catalog DIR` 可覆盖。运行时只读嵌入快照，不联网；`verified_at` 超过 30 天时警告。
 
 **v0.1.1/v0.2 direction**：`cmd/catalog-sync` 从 Go/Console API 生成 offerings，但必须：
 
 1. 用**显式 reviewed alias map** 匹配 Go 与 Console 模型，禁止 normalized-name fuzzy matching；
-2. 明确 generated vs manual 文件所有权，非破坏性合并 `notes` / `effective_until` / quality；
+2. 明确 generated vs manual 文件所有权，非破坏性合并 `notes` / `effective_until`（质量数据不在 catalog 内，由用户本地维护）；
 3. 生成稳定排序、原子写入、API response schema 校验；
 4. 提供 `--check` 只做 diff；
 5. live drift 检查放 scheduled/manual workflow，**不阻塞普通 PR CI**；普通 PR 只跑离线 schema/golden。
@@ -426,20 +428,21 @@ peaks:
 quotasim init    [--preset light|typical|heavy] [--yes] [--force] [--dir DIR]
 quotasim compare [--plan go|go-plus|payg] [--json] [--explain]
                  [--include-free] [--allow-training] [--allow-unrated]
-                 [--catalog DIR] [--config FILE]
+                 [--catalog DIR] [--quality FILE] [--config FILE]
 quotasim rank    --task hard [--plan go|go-plus|payg] [--all] [--json]
                  [--include-free] [--allow-training] [--allow-unrated]
-                 [--catalog DIR] [--config FILE]
+                 [--catalog DIR] [--quality FILE] [--config FILE]
 ```
 
 - 默认读 `~/.config/quotasim/workload.yaml`（XDG；Windows 用 `os.UserConfigDir()`）。
-- `init` 写默认 workload，并打印下一步：`quotasim compare`；已有文件时拒绝覆盖，除非 `--force`；原子写入。
+- 质量证据默认读 `~/.config/quotasim/quality.yaml`（XDG；Windows 用 `os.UserConfigDir()`）；`--quality FILE` 覆盖显式路径。默认文件缺失：warning，所有模型 unrated（`--allow-unrated` 可强制加入）；显式 `--quality` 路径缺失/不可读/非法：exit 1 配置/数据错误。
+- `init` 写默认 workload，并打印下一步：`quotasim compare` 及本地质量证据默认路径提示；已有文件时拒绝覆盖，除非 `--force`；原子写入。
 - `compare` 默认比较 Go / Go Plus / Console PAYG；`--plan` 只保留一个。
 - `rank` 默认只显示 eligible；`--all` 显示 unrated、promo、training 和被质量门槛排除的模型，并标原因。
 - `--json` 输出稳定 schema（见 §6.3）。
 - `--explain` 展开每个 task 的 list/burn/effective、price window share、selected quality evidence。
 - `--include-free` 只让 promo/unmetered offering 可见；未计量（allowance=null）的 offering 不参与自动分配。`--allow-training` 同理只控制可见性，不自动让 train_on_data 进入主推荐。
-- `--help` 和 README 必须列出 v0.1 不答：Ollama、年付、payg overflow、Go Teams、多源质量、catalog-sync。
+- `--help` 和 README 必须列出 v0.1 不答：Ollama、年付、payg overflow、Go Teams、多源质量、catalog-sync；并说明仓库不分发第三方质量数据，需用户本地提供 `quality.yaml`（或使用 `--allow-unrated`）。
 
 ### 6.1 输出（compare）
 
@@ -523,21 +526,22 @@ Kimi K3.1 Pro     Go     0.332        0.553%     0.0553           strong (kimi-c
 
 ## 7. 校验、错误、警告
 
-- catalog/workload 都跑 JSON Schema + 业务校验；PR CI 只跑**离线** schema/golden，不跑 live drift 检查。
+- catalog/workload/本地 quality 文件都跑 JSON Schema + 业务校验；PR CI 只跑**离线** schema/golden，不跑 live drift 检查。
 - **bounds**：input/output/cache tokens ≥0；prices ≥0；`cache_hit_rate ∈ [0,1]`；`per_month ≥ 0`；peak counts ≥0 且 **≤ `per_month`**；metered allowance > 0；multiplier > 0；active duration > 0；quality score ∈ [0,100]，bands ordered/gapless；price windows 不重叠；active intervals 非空。
 - **null / zero**：未知值用 `null`，禁止用 `0` 冒充；cache_read 为 null 时按 input price 计并警告；`allowance_usd: null` 且 plan 有 meter = unmetered，不参与 burn 排名；零 list cost + 正 allowance = burn 0、capacity `∞`；避免除零。
+- 默认本地 quality 文件缺失：warning（列出默认路径），全部模型按 unrated 处理并继续运行；显式 `--quality FILE` 缺失/不可读、或 quality 文件 schema/业务校验失败：exit 1 配置/数据错误。
 - `verified_at` 超过 30 天：警告“price data may be stale”。
 - `effective_until` 已过期：排除该 offering 并警告；为 null 且 `promo`：警告“expiry not published”。
 - quality benchmark version 不匹配：错误；v0.1 只接受 `aa-coding-agent@2.1`。
 - 每个模型/offering 必须恰好一条 `selected: true`；`match` 为 `unknown`/`mismatch` 或 `variant` 与 offering 的 `variant`/`provider_model_id` 不一致：按 `unrated` 处理并警告；preview/contributor/free 不能继承 base model 分数。
 - 没有 eligible model 的 task：该 setup 标记 `no_eligible`，不参与推荐；若包括 PAYG 在内都没有可行 setup：退出码 2，`recommended_subscription=null`、`cheapest_overall=null`，仍打印 JSON/表格。
 - 未知 plan/model/task 名称：错误，列出可用值。
-- 警告：数据过期、没有 peaks 导致 `fit=unknown`、promo/training/unmetered 被排除、unrated 被排除、harness 不等于 OpenCode。
+- 警告：数据过期、没有 peaks 导致 `fit=unknown`、本地 quality 文件缺失或为空、promo/training/unmetered 被排除、unrated 被排除、harness 不等于 OpenCode。
 - 退出码：0 成功；1 配置/数据错误；2 无可行 setup（仍打印 JSON/表格）。
 
 ## 8. 黄金测试
 
-固定时钟 `2026-12-14T00:00:00Z`。引擎 golden 用 **frozen math fixture**（`testdata/golden/fixture.yaml`），与生产 catalog snapshot 解耦；catalog snapshot 另有 schema/一致性测试。时间测试用固定 offset（`Etc/GMT+7` / `Etc/GMT-8`），另加 `America/Vancouver` 的 summer/winter DST case。
+固定时钟 `2026-12-14T00:00:00Z`。引擎 golden 用 **frozen math fixture**（`testdata/golden/fixture.yaml`），与生产 catalog snapshot 解耦；fixture 中的 quality evidence 仅用于测试（示例/合成值），不是生产质量快照；catalog snapshot 另有 schema/一致性测试。时间测试用固定 offset（`Etc/GMT+7` / `Etc/GMT-8`），另加 `America/Vancouver` 的 summer/winter DST case。
 
 1. **Units**：synthetic fixture 断言 `/1,000,000`、`burn_fraction` vs `burn_pct`、PAYG actual = `Σ per_month × list_cost`。daily DeepSeek list `0.005484`，hard Kimi `0.332`；Go monthly `15.4785%`，5h `1.1725%`，Go Plus `7.7393%`；PAYG `$9.9452`；verdict `recommended_subscription=opencode-go`，`cheapest_overall=opencode-console`。
 2. **GLM-5.4 陷阱**：GLM-5.4 与 GLM-5.3 同价，allowance 15 vs 200；hard burn `1.250667%` vs `0.0938%`，比值 `13.333×`；GLM-5.4 没有 exact AA evidence，按 unrated 只出现在 `--all`/陷阱 warning 中；warning “same price, lower allowance”。
@@ -560,7 +564,7 @@ Kimi K3.1 Pro     Go     0.332        0.553%     0.0553           strong (kimi-c
 - 校验：JSON Schema（`santhosh-tekuri/jsonschema/v6` 或等价）+ 业务校验；YAML→JSON 转换后校验。
 - 测试：标准 `testing` + `testdata/golden/`；固定 clock/timezone/float epsilon；`go test ./...`。
 - CI：GitHub Actions 只跑离线 `fmt/vet/test/schema/golden`；live catalog drift 是 v0.2 的 scheduled/manual workflow，不阻塞普通 PR。
-- 数据许可：AA 分数在嵌入前核对 terms/attribution；仓库加 `NOTICE`/`ATTRIBUTION`（source URL、snapshot date、不暗示 endorsement）；代码 Apache-2.0 与第三方数据许可分开。BenchLM 只在 v0.2 引入，CC BY-NC 4.0。
+- 数据许可：v0.1 **不嵌入/分发** AA 或其他第三方质量分数（AA Terms of Use 禁止再分发，ADR-0018）；质量证据由用户本地 `quality.yaml` 提供；代码 Apache-2.0 与用户本地数据许可分开；frozen fixture 仅使用测试示例值。BenchLM 只在 v0.2 引入，CC BY-NC 4.0，需遵守其归属/非商业条款。
 - 发布：GoReleaser（Win/Mac/Linux）；Apache-2.0；README 中英双语；30 秒 GIF。
 
 建议目录：
@@ -599,17 +603,17 @@ v0.2（第 5–6 周，非 v0.1 承诺）：Ollama Pro/Max、billing terms/horiz
 
 - 4 周内发 v0.1.0；之后 v0.1.1 / v0.2.0。
 - 自己每周用 `compare` 算账，不再手算烧池。
-- 能复现并解释 2026-12 的选型结论：日常 DeepSeek/GLM-5.3-Flash 随时区变化；疑难 Kimi（strong band）；GLM-5.3 是便宜量大但 hard 不入门；GLM-5.4 是陷阱 warning 但 unrated；MiniMax M3/Hy4 flash 这类“更便宜但 unrated”的模型为什么默认不推荐。
+- 使用本地质量证据文件时能复现并解释 2026-12 的选型结论：日常 DeepSeek/GLM-5.3-Flash 随时区变化；疑难 Kimi（strong band）；GLM-5.3 是便宜量大但 hard 不入门；GLM-5.4 是陷阱 warning 但 unrated；MiniMax M3/Hy4 flash 这类“更便宜但 unrated”的模型为什么默认不推荐。
 - verdict 同时给出 `cheapest point estimate`（可能是 Console PAYG）和 `cheapest fitting subscription`，不隐藏 PAYG 更便宜的事实。
 - 没有 peaks 时明确写 `fit=unknown (monthly only)`，不声称无条件 fit；Step 5 不继承 Preview 分数。
 - 1 个陌生人提 issue 或 PR。
-- README 能让人 5 分钟内跑出第一张表。
+- README 能让人 5 分钟内用本地 quality 文件（或 `--allow-unrated` 演示）跑出第一张表。
 
 ## 12. 风险与对策
 
 | 风险 | 对策 |
 |---|---|
-| 质量分覆盖不全（31 个里约 12 个有 AA 分） | unrated 默认排除但可见；`--allow-unrated`；sensitivity 行；v0.2 多源/vendor |
+| 质量分覆盖不全（本地文件可能只覆盖部分模型） | unrated 默认排除但可见；`--allow-unrated`；sensitivity 行；v0.2 多源/vendor |
 | benchmark 与 OpenCode harness 不一致 | 记录 selected harness，输出标注；选择规则优先 OpenCode；v0.2 多 harness |
 | 价格/额度变化快 | `verified_at` + 30 天警告；v0.1 人工 review 快照；`catalog-sync` + scheduled drift 推 v0.2；不运行时抓取 |
 | 时区/工作时段假设错 | 输出 time profile、effective multiplier、share；`init` 校验 IANA zone；golden 用固定 offset + 单独 DST case |
@@ -618,9 +622,10 @@ v0.2（第 5–6 周，非 v0.1 承诺）：Ollama Pro/Max、billing terms/horiz
 | 4 周范围再次膨胀 | §2 cut list 固定；catalog-sync/live drift 不进 v0.1；新需求进 v0.2 backlog |
 | 免费/促销误导 | promo 是 offering flag + `--include-free`；unmetered 不参与 burn ranking；expiry unknown 警告 |
 | 训练数据条款 | train_on_data 是 offering flag + `--allow-training`；默认排除 |
-| 单一 benchmark 政策主观 | band 切分可配置；golden 锁定当前值；输出 selected evidence/harness |
+| 单一 benchmark 政策主观 | band 切分可在本地 quality 文件配置（缺失用默认值）；golden 锁定当前值；输出 selected evidence/harness |
 | 变体错配（Step 5 Preview / base） | `variant` + `match: exact|unknown|mismatch`；unknown/mismatch 按 unrated；golden 断言 Step 5 不继承 Preview |
-| AA / 第三方数据许可 | 嵌入前核对 terms；加 `NOTICE`/`ATTRIBUTION`（source URL、snapshot date、不暗示 endorsement）；代码 Apache-2.0 与数据许可分开 |
+| AA / 第三方数据许可（AA 禁止再分发） | v0.1 不在仓库嵌入/分发第三方质量分数；用户本地提供 `quality.yaml`；README 说明用户自行核对来源条款；不运行时抓取 |
+| 本地 quality 文件缺失 | 默认 warning + 全部 unrated；`--allow-unrated` 可用；README 说明如何提供本地文件 |
 | BenchLM / 多源数据许可 | v0.1 不使用 BenchLM 数据；v0.2 只存带 attribution/source_url 的小快照（CC BY-NC 4.0），不 vendor 全量 dataset；商业化需 license 或改用原始 publisher |
 
 ## 13. v0.2 backlog
@@ -638,7 +643,7 @@ v0.2（第 5–6 周，非 v0.1 承诺）：Ollama Pro/Max、billing terms/horiz
 
 ## 附录 A：Go 31 个 chat 模型快照（2026-12-14）
 
-价格 USD / 1M tokens；Go/Plus/Teams 是月额度 USD。`peak2x` 从 price windows 派生；`free` = promo；`train` = train_on_data；`contrib` = contributor。flags 都是 **offering 级**，不是 model 级；`-` 表示 `null`/unmetered，不是 0。Step 5（AA 35.8 是 Preview）、GLM-5.4、MiniMax M4、Hy4 flash 等没有 selected exact AA evidence，默认 unrated；Teams 数据保留但 v0.1 不建模。Console PAYG 价格单独在 `offerings.console.yaml`，不能假设等于 Go 价格。
+价格 USD / 1M tokens；Go/Plus/Teams 是月额度 USD。`peak2x` 从 price windows 派生；`free` = promo；`train` = train_on_data；`contrib` = contributor。flags 都是 **offering 级**，不是 model 级；`-` 表示 `null`/unmetered，不是 0。Step 5（AA 35.8 是 Preview）、GLM-5.4、MiniMax M4、Hy4 flash 等没有本地 selected exact evidence 时默认 unrated；Teams 数据保留但 v0.1 不建模。Console PAYG 价格单独在 `offerings.console.yaml`，不能假设等于 Go 价格。
 
 | model | in | cache | out | Go | Plus | Teams | flags |
 |---|---:|---:|---:|---:|---:|---:|---|

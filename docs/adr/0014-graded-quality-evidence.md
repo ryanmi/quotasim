@@ -1,6 +1,6 @@
 # Grade quality evidence by source, not one benchmark
 
-Status: deferred to v0.2. v0.1 uses one selected AA Coding Agent Index record per model/offering (ADR-0002).
+Status: deferred to v0.2. v0.1 uses one selected AA Coding Agent Index record per model/offering (ADR-0002), supplied via a local quality file rather than embedded (ADR-0018).
 
 No single benchmark covers the Go catalog: the Artificial Analysis Coding Agent Index covers roughly 12 of the 31 chat models, and only 3 under the OpenCode harness. BenchLM is an aggregator; its Overall covers 24/31, its Coding composite 18/31, and individual coding/agentic rows 29/31, but switching to its Coding composite makes Kimi K3.1 Pro unrated and DeepSeek V4.1 Flash hard-eligible, flipping the 2026-12 conclusion.
 

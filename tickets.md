@@ -1,6 +1,6 @@
 # Tickets: quotasim v0.1
 
-Build the v0.1 local-first CLI described in `SPEC.md` (OpenCode Go / Go Plus / Console PAYG, 31 Go chat models, single AA coding benchmark) using tracer-bullet vertical slices.
+Build the v0.1 local-first CLI described in `SPEC.md` (OpenCode Go / Go Plus / Console PAYG, 31 Go chat models, single quality benchmark contract with local user-supplied quality evidence) using tracer-bullet vertical slices.
 
 Work the **frontier**: any ticket whose blockers are all done. For a purely linear chain that means top to bottom.
 
@@ -95,7 +95,7 @@ Go 1.27.5 在 `~/.local/bin/go`。
 - `catalog/embed.go` 属 `package catalog`，用 `//go:embed *.yaml` 嵌入同目录 YAML（`go:embed` 不允许 `../`）；本票落地的数据文件为 `catalog/plans.yaml`、`catalog/models.yaml`、`catalog/offerings.go.yaml`、`catalog/offerings.console.yaml`。
 - `internal/catalog` 只做加载/校验（沿用 T02 边界），不写业务计算；本票不改 `internal/domain`、`cmd/`、`internal/cli/`；`--catalog DIR` 的 CLI 接线归 T13。
 - 嵌入快照与显式目录覆盖：`catalog` 包暴露嵌入 FS；`internal/catalog` 提供按目录读取并复用现有 `LoadPlans`/`LoadModels`/`LoadOfferings` 的入口（两条来源都必须执行 schema + 业务校验）。
-- 范围排除：本票**不**产出 `quality.yaml`、`NOTICE`/`ATTRIBUTION`、selected evidence、bands、step-5 variant 核对、unrated 判定（全部归 T05）；T04 只在 offering 上填准 `provider`/`provider_model_id`/`variant` 供 T05 映射。
+- 范围排除：本票**不**产出 `quality.yaml`、`NOTICE`/`ATTRIBUTION`、selected evidence、bands、step-5 variant 核对、unrated 判定（质量证据由 T05 本地质量契约处理，不嵌入）；T04 只在 offering 上填准 `provider`/`provider_model_id`/`variant` 供质量映射。
 - 数据来源：Go/Plus token prices、allowance、flags、peak2x 以 SPEC.md 附录 A（2026-12-14 快照）为准；模型元数据（vendor/context/open_weights/family/release_date）以 OpenCode Go models 接口/文档 2026-12-14 快照为准（`https://opencode.ai/inference/go/v1/models` 或对应文档）；Console PAYG 价格以 `https://opencode.ai/docs/console/models/` 或对应 Console 模型列表快照为准（每条自带独立 `source_url` + `verified_at`，不得照抄 Go 价或 frozen fixture 演示价）；无法从来源核验的数据不编造，停下报编排者。
 - 运行时不得联网；本票不实现 `catalog-sync` / live drift。
 
@@ -108,7 +108,7 @@ Go 1.27.5 在 `~/.local/bin/go`。
 - [x] 加载器支持嵌入快照与显式目录覆盖两种来源，且两条路径都经过 schema + 业务校验
 - [x] schema/一致性测试通过：覆盖 31 模型、三 plan、flags、allowance 规则、`catalog/embed.go` 嵌入文件集合
 
-**Status:** done — 验证：`gofmt -l .` 无输出、`go vet ./...` 通过、`go test -count=1 ./...` 通过；独立代码审查 `reviewer-hy4-flash` 发现 1 条应修（embed 测试精确 4 文件集合会在 T05 加 quality.yaml 后失败）→ 同 worker 改为超集断言 → 复审通过。数据说明：Console 精确同 ID 仅 16/31，其余未做模糊别名；Go deepseek-v4.1-flash variant 为 `...-1214`（Console `...-1017`），T05 映射需按 exact/mismatch 规则处理，不得回改 T04 数据。
+**Status:** done — 验证：`gofmt -l .` 无输出、`go vet ./...` 通过、`go test -count=1 ./...` 通过；独立代码审查 `reviewer-hy4-flash` 发现 1 条应修（embed 测试精确 4 文件集合会阻碍未来 catalog YAML 扩展）→ 同 worker 改为超集断言 → 复审通过。数据说明：Console 精确同 ID 仅 16/31，其余未做模糊别名；Go deepseek-v4.1-flash variant 为 `...-1214`（Console `...-1017`），T05 映射需按 exact/mismatch 规则处理，不得回改 T04 数据。
 
 ### Verification
 
@@ -120,37 +120,28 @@ go test -count=1 ./...
 
 Go 1.27.5 在 `~/.local/bin/go`。
 
-## AA 质量证据与归属
+## 本地质量证据契约与加载
 
-**What to build:** 人工核验的 AA Coding Agent Index v2.1 质量证据快照与合规归属文件，明确区分 exact evidence 与 unrated，且不把 Preview 分数错配给 Go 的 `step-5`。
+**What to build:** v0.1 的本地质量证据契约与加载路径：仓库不分发第三方质量数据，用户通过默认 `~/.config/quotasim/quality.yaml` 或 `--quality FILE` 提供符合 `schema/quality.schema.json` 的本地文件；实现并测试路径解析、加载、校验与缺失语义。
 
 **Blocked by:** Catalog 快照：31 模型与 Go/Go Plus/Console PAYG offerings
 
-**Blocker — owner decision required (2026-12-14):** 实现者在核验 Artificial Analysis Terms of Use（last revised September 15 2026）后按票面红线停止：§2.1 仅授予 personal, noncommercial use 的有限许可；§2.2(a)/(d) 禁止 distribute/host/copy/reproduce/republish/transmit Site 内容。嵌入 AA 分数并以 Apache-2.0 公开发布不在许可范围内。T05 尚未落任何数据/文件；需 owner 决定：取得 AA 书面许可、批准更换质量数据源（需修订 SPEC 锁定项）、或调整分发/数据获取方式。编排者已独立复核条款页面。等待 owner 决定，暂不派单。
+**Owner decision (2026-12-14):** AA Terms of Use（revised 2026-09-15）§2.1 仅允许 personal, noncommercial use，§2.2(a)/(d) 禁止再分发；owner 批准改为**用户本地提供质量文件**（ADR-0018）。本票不嵌入任何 AA 或其他第三方质量分数。
 
-**技术、加载与范围边界：**
-- `catalog/quality.yaml` 放在 `catalog/`，由 `catalog/embed.go` 的 `//go:embed *.yaml` 自动纳入（**不要改 `catalog/embed.go`**；`catalog/embed_test.go` 已改为超集断言，需保持通过）。
-- `internal/catalog/snapshot.go` 增加 `QualityFile = "quality.yaml"` 与 `Snapshot.Quality`；`loadSnapshotFS` 读取并 `LoadQuality` 校验；`LoadEmbeddedSnapshot`/`LoadSnapshotDir`/`LoadSnapshotFS` 两条来源都把 quality 纳入 schema + 业务校验。bands/selected 校验复用现有 `TestQualityBusinessValidation` 的规则，不重复实现。
-- 范围边界：T05 只落 quality 数据、归属文件与校验；**不实现** rank / sensitivity / 多候选选择（exact 与 OpenCode harness 优先级）/ harness 输出标注 / unrated warning（全部归 T08）；不改 `internal/domain` 计算；不实现 T06/T07/T09+；运行时不得联网（构建/数据采集阶段可联网核验来源）；不实现 `catalog-sync`/live drift；不引入 BenchLM/多源质量（v0.2）；**绝不静默取最大值**。
-- **不得回改 T04 已提交的 catalog variant 数据**。
-- 数据来源（AA Coding Agent Index v2.1，measured_at `2026-12-12`，`source_url: https://artificialanalysis.ai/agents/coding-agents`，`source: independent`）与 golden 锚点：
-  - `kimi-k3.1-pro`：variant `Kimi K3.1 Pro`、benchmark_model_id `kimi-3-1-pro`、harness `kimi-code-cli`、score `48.6`
-  - `glm-5.3`：variant `GLM-5.3`、benchmark_model_id `glm-5-3`、harness `opencode`、score `40.1`
-  - `deepseek-v4.1-flash`：variant `DeepSeek V4.1 Flash 1017`、benchmark_model_id `deepseek-v4-1-flash`、harness `deepseek-harness`、score `36.8`
-  - Step 5：AA 侧 variant `Step 5 Preview`、score `35.8`（Go offering variant 为 `step-5`，不得匹配继承）
-  - 其余在 AA Coding Agent Index v2.1 有分的模型：从上述 AA 来源逐条人工核验录入；无法核验的模型保持 unrated，不编造；若来源不可用或数据条款不允许嵌入，停止并报编排者。
-- DeepSeek variant 张力：AA 1017 证据对 Console offering `deepseek-v4.1-flash-1017` 为 `exact`；对 Go/Go Plus `deepseek-v4.1-flash-1214` 必须为 `mismatch` → unrated，不得继承 36.8；不得回改 T04 variant。
-- `step-5`：Go offering `step-5` 与 AA `Step 5 Preview` 不匹配 → `match: mismatch` 并按 unrated 处理，不继承 35.8；记录核对结论。
-- 无 exact evidence 的模型（GLM-5.4、MiniMax M4、Hy4 flash 等）保持 unrated。
+**技术选型与范围边界：**
+- 不改 `catalog/embed.go`、不新增 `catalog/quality.yaml`、不修改 T04 已提交的 catalog 数据；`catalog/` 保持 4 个 YAML（plans/models/offerings.go/offerings.console）；`Snapshot` 不新增嵌入 Quality。
+- 在 `internal/catalog` 提供本地质量文件加载入口（如 `LoadQualityFile(path)` 或等价），复用既有 `LoadQuality`（YAML→JSON→schema + 业务校验）；在 `internal/config` 提供默认路径解析 `~/.config/quotasim/quality.yaml`（XDG；Windows `os.UserConfigDir()`）与默认空 quality 语义（空 evidence + 默认 bands `frontier55/strong45/standard30/basic0`）。不实现 CLI 命令/flag 接线（`--quality` 归 T10/T11/T13），不改 `internal/domain` 计算。
+- 行为契约：默认路径缺失 → CLI 产生 warning + 空 evidence + 默认 bands，所有模型 unrated（`--allow-unrated` 可强制加入）；显式路径缺失/不可读/schema/business 校验失败 → 错误（exit 1，由 T10/T11/T13 接线）。
+- 范围边界：不实现 rank / sensitivity / 多候选选择 / harness 输出标注 / unrated warning 文本（归 T08/T10/T11）；运行时不得联网；不实现 `catalog-sync`/live drift；不引入 BenchLM/多源质量；绝不静默取最大值；不改 T04 variant 数据。
+- 测试使用临时文件或 frozen fixture 构造合成数据；不写生产 quality 数据。
 
 **验收项：**
-- [ ] 核对 Artificial Analysis 数据条款；仓库加入 `NOTICE`/`ATTRIBUTION`（source URL、snapshot date 2026-12-12、不暗示 endorsement，代码 Apache-2.0 与数据许可分开）；若条款不允许嵌入则停止并报编排者
-- [ ] `catalog/quality.yaml` 含 AA Coding Agent Index v2.1（快照 2026-12-12）selected evidence：有分模型各恰好一条 `selected: true`，含 variant/benchmark_model_id/harness/score/source/source_url/measured_at/match；至少包含上述 4 个 golden 锚点且数值准确
-- [ ] 明确记录 Go `step-5` 与 AA `Step 5 Preview` 的 variant 核对结论；不匹配则 `match: mismatch` 并按 unrated 处理，不继承 35.8
-- [ ] 记录 DeepSeek 映射结论：Console `...-1017` exact、Go/Go Plus `...-1214` mismatch→unrated，不继承 36.8，未回改 T04 variant
-- [ ] 无 exact evidence 的模型（如 GLM-5.4、MiniMax M4、Hy4 flash）保持 unrated；不静默取最大值
-- [ ] bands 默认值（frontier≥55、strong≥45、standard≥30、basic≥0）与 ordered/gapless 校验测试通过
-- [ ] `internal/catalog` snapshot 嵌入与显式目录两条加载路径都包含并校验 `Quality`，`Snapshot.Quality` 可用；一致性测试验证 quality evidence 与模型/offering variant 映射规则
+- [ ] `catalog/` 仍只有 plans/models/offerings.go/offerings.console 四个 YAML（无 quality.yaml、无第三方分数）；`catalog/embed_test.go` 通过
+- [ ] 默认路径解析按 XDG/`os.UserConfigDir()` 得到 `.../quotasim/quality.yaml`（可用注入 HOME/配置目录测试）
+- [ ] 本地质量文件加载入口复用 schema + 业务校验：合法合成 quality 通过；非法 schema/业务（bands、selected、score、benchmark version 等）被拒绝；显式缺失返回可区分错误
+- [ ] 默认文件缺失的库级 helper/语义可构造空 evidence + 默认 bands（供 CLI warning/unrated 路径使用），不静默编造分数
+- [ ] 不修改 T04 catalog 数据；不嵌入/编写 AA 分数；无运行时联网；不改 `internal/domain`/`cmd`/`internal/cli`
+- [ ] 测试覆盖上述行为；`gofmt -l .`、`go vet ./...`、`go test -count=1 ./...` 通过
 
 ### Verification
 
@@ -212,21 +203,22 @@ Go 1.27.5 在 `~/.local/bin/go`。
 - [ ] wizard 的“每工作日任务数”按 22 工作日/月换算月度计数；`--preset` 直接用月度计数
 - [ ] 系统时区为有效 IANA zone 时使用，否则提示或回退 UTC；active_hours 默认工作日 09–18
 - [ ] 默认写 XDG 配置路径（Windows 用 os.UserConfigDir）；已有 workload 不覆盖除非 `--force`；写入为原子替换
-- [ ] 打印下一步提示 `quotasim compare`；输出 workload 通过 schema 校验
+- [ ] 打印下一步提示 `quotasim compare` 及本地质量证据默认路径提示（仓库不分发质量数据）；输出 workload 通过 schema 校验
 
 ## `compare` 命令：表格、双判定、警告、`--plan`、`--explain`
 
 **What to build:** 端到端 `quotasim compare`：读取 workload，比较三 plan，输出紧凑表格、规则 A 双 verdict、警告、排序与解释模式。
 
-**Blocked by:** Catalog 快照：31 模型与 Go/Go Plus/Console PAYG offerings；AA 质量证据与归属；时间画像与价格窗口加权；峰值场景、三态 fit、瓶颈与窗口容量；质量证据选择、分档与质量敏感性
+**Blocked by:** Catalog 快照：31 模型与 Go/Go Plus/Console PAYG offerings；本地质量证据契约与加载；时间画像与价格窗口加权；峰值场景、三态 fit、瓶颈与窗口容量；质量证据选择、分档与质量敏感性
 
 - [ ] 默认比较 Go / Go Plus / Console PAYG；`--plan go|go-plus|payg` 只保留一个
 - [ ] 输出顺序：结论在表格上方，同时打印 `Cheapest point estimate` 与 `Cheapest fitting subscription`；不隐藏 PAYG 更便宜
 - [ ] 表格列：PLAN、ACTUAL $/MO、FIT、BOTTLENECK、ASSIGNMENT；FIT 呈现 `yes|no (blocked)|unknown (monthly only)`；无 peaks 不写 `yes`
 - [ ] 推荐规则 A：`fit=yes` 中最便宜订阅；否则 `fit=unknown` 中最便宜并 warning；否则 null；`cheapest_overall` 含可行 PAYG；无任何可行 setup 时 exit 2 仍输出表格
 - [ ] 排序先 `fit=yes`、再 `fit=unknown`、最后 `no`；同组按 actual cost、total burn、plan id；PAYG 不参与 total burn tie-break
-- [ ] 警告覆盖：数据过期（>30 天）、无 peaks 导致 fit=unknown、unrated/promo/training/unmetered 被排除、harness 非 OpenCode、v0.1 不答项
-- [ ] `--explain` 展开每个 task 的 list/burn/effective、price window share、selected quality evidence
+- [ ] 警告覆盖：数据过期（>30 天）、无 peaks 导致 fit=unknown、本地 quality 文件缺失或为空、unrated/promo/training/unmetered 被排除、harness 非 OpenCode、v0.1 不答项
+- [ ] `--explain` 展开每个 task 的 list/burn/effective、price window share、selected quality evidence（来自本地 quality 文件）
+- [ ] `--quality FILE`（默认 `~/.config/quotasim/quality.yaml`）：默认文件缺失时 warning + 全部 unrated（`--allow-unrated` 可强制）；显式 `--quality` 缺失/不可读/非法 exit 1
 - [ ] `--include-free` / `--allow-training` / `--allow-unrated` 只控制可见性，不自动让 unmetered 参与 burn 排名
 - [ ] golden：对照 SPEC §6.1 sample（verdict 文案、Go/Go Plus/PAYG 行与 assignment）
 
@@ -234,9 +226,10 @@ Go 1.27.5 在 `~/.local/bin/go`。
 
 **What to build:** 端到端 `quotasim rank --task <name>`：按任务质量门槛排 eligible 模型，`--all` 展示全部与状态，并列出最便宜 excluded 候选。
 
-**Blocked by:** Catalog 快照：31 模型与 Go/Go Plus/Console PAYG offerings；AA 质量证据与归属；质量证据选择、分档与质量敏感性
+**Blocked by:** Catalog 快照：31 模型与 Go/Go Plus/Console PAYG offerings；本地质量证据契约与加载；质量证据选择、分档与质量敏感性
 
-- [ ] 支持 `rank --task hard [--plan ...] [--all] [--include-free] [--allow-training] [--allow-unrated]`
+- [ ] 支持 `rank --task hard [--plan ...] [--all] [--include-free] [--allow-training] [--allow-unrated] [--quality FILE]`
+- [ ] `--quality FILE`（默认 `~/.config/quotasim/quality.yaml`）：默认文件缺失时 warning + 全部 unrated（`--allow-unrated` 可强制）；显式 `--quality` 缺失/不可读/非法 exit 1
 - [ ] 默认只显示 eligible；按 effective cost 升序及规定的 tie-break
 - [ ] 输出列：MODEL、PLAN、LIST $/TASK、BURN/TASK、EFFECTIVE $/TASK、QUALITY (harness)；表头显示 task 与质量门槛/benchmark 版本
 - [ ] `--all` 增加 STATUS 列：unrated / promo / train_on_data / unmetered / below_floor
@@ -267,7 +260,7 @@ Go 1.27.5 在 `~/.local/bin/go`。
 - [ ] `--json` 输出 `schema_version: 1` 及 SPEC §6.3 字段：workload、verdict（可为 null 的推荐字段与成本）、setups（fit、fit_scope、monthly_fit、window_fit、bottleneck、assignment）、warnings
 - [ ] `--json` 不打印表格或颜色；数值保留全精度不提前舍入；枚举与排序稳定
 - [ ] `verified_at` 超过 30 天警告但 exit 0；`effective_until` 已过期排除并警告；`promo` 且 expiry null 警告 "expiry not published"
-- [ ] benchmark version 不匹配报错；未知 plan/model/task 报错并列出可用值；`cache_read: null` 按 input price 计并警告
+- [ ] 默认本地 quality 文件缺失：warning + 全部 unrated 继续运行；显式 `--quality` 缺失/不可读/非法：exit 1；benchmark version 不匹配报错；未知 plan/model/task 报错并列出可用值；`cache_read: null` 按 input price 计并警告
 - [ ] 无可行 setup（包括 PAYG 缺 eligible Console offering）时两个推荐字段为 null、exit 2 且仍打印表格/JSON
 - [ ] `--catalog DIR` 覆盖在 compare/rank 上端到端可用
 - [ ] goldens #9/#10：无 fit/PAYG 场景、stale/variant/JSON snapshot、exit code 边界
@@ -280,7 +273,7 @@ Go 1.27.5 在 `~/.local/bin/go`。
 
 - [ ] GitHub Actions 只跑离线 `fmt/vet/test/schema/golden`，不含 live drift 检查
 - [ ] GoReleaser 配置 Win/Mac/Linux 构建与归档；`goreleaser release --snapshot --clean` 本地验证成功
-- [ ] README 定稿（中英双语）：5 分钟跑出第一张表、覆盖与非目标、时间/峰值假设、数据来源与归属
-- [ ] `--help` 与 README 一致列出 v0.1 不答项
-- [ ] NOTICE/ATTRIBUTION 定稿；无构建产物/二进制进入 git
+- [ ] README 定稿（中英双语）：5 分钟跑出第一张表（含本地 `quality.yaml` 路径/示例或 `--allow-unrated`）、覆盖与非目标、时间/峰值假设、本地质量证据提供方式（仓库不分发第三方质量数据，用户自行遵守来源条款）
+- [ ] `--help` 与 README 一致列出 v0.1 不答项，并说明本地 quality.yaml 要求
+- [ ] NOTICE 定稿（代码 Apache-2.0；说明仓库不随附第三方质量数据）；无构建产物/二进制进入 git
 - [ ] 发布检查单完成；不擅自 tag/push，明确列出需 owner 批准的动作
