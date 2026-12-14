@@ -6,14 +6,18 @@ Work the **frontier**: any ticket whose blockers are all done. For a purely line
 
 ## 仓库脚手架、CLI 入口与许可证
 
-**What to build:** 一个可构建、可运行的 `quotasim` 仓库骨架，固定 Go 版本，CLI `--help` 讲清 v0.1 的范围与非目标，并带 Apache-2.0 LICENSE 与双语 README 草稿。
+**What to build:** 一个可构建、可运行的 `quotasim` 仓库骨架，固定 Go 版本（1.27.5），使用 `spf13/cobra` 搭建根命令与 `--help`，讲清 v0.1 的范围与非目标，并带 Apache-2.0 LICENSE 与中英双语 README 草稿骨架。
 
 **Blocked by:** None — can start immediately
 
 - [ ] Go module 固定 Go 1.27.5，`go build ./cmd/quotasim` 成功
-- [ ] `quotasim --help` 显示 slogan、v0.1 覆盖项，以及明确不答项（Ollama、年付、payg overflow、Go Teams、多源质量、catalog-sync）
+- [ ] CLI 入口使用 `spf13/cobra` 搭根命令；`go run ./cmd/quotasim --help` 可执行并显示 slogan、v0.1 覆盖项，以及明确不答项（Ollama、年付、payg overflow、Go Teams、多源质量、catalog-sync）
 - [ ] `go test ./...` 通过（至少一个 CLI 冒烟测试）
-- [ ] 仓库根有 Apache-2.0 LICENSE 与 README 双语草稿骨架
+- [ ] 仓库根有 Apache-2.0 LICENSE 与 README 中英双语草稿骨架
+
+【图谱引导】本任务含代码结构判断（跨文件/调用关系/影响面）。先用 execute 调 codebase-memory-mcp：`await tools["codebase-memory-mcp"].search_graph({...})`；工具不在可见目录时先 `tools.search({query:"codebase-memory"})` 发现。
+证据档默认 Verify（Scout 仅快速正查；负向/全量/死代码结论必须 check_index_coverage）。
+汇报闸门：结构性结论要么走过图谱调用，要么写明 grep/read 已足够的**具体理由**；无理由裸声明视为未过闸。
 
 ## JSON Schema 嵌入层 + frozen math fixture
 
