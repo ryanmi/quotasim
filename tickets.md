@@ -235,17 +235,53 @@ Go 1.27.5 在 `~/.local/bin/go`。
 
 ## 质量证据选择、分档与质量敏感性
 
-**What to build:** 完整的质量证据选择与分档规则、harness 标注、rank 数据排序及“最便宜 excluded 候选”的敏感性输出，禁止静默取最大值。
+**What to build:** 在 `internal/domain/` 实现完整质量证据选择与分档规则、variant 匹配、harness 标注、rank 数据排序及“最便宜 excluded 候选”的敏感性输出，禁止静默取最大值；为 T10/T11/T12 提供稳定的 domain 类型与排序数据。
 
 **Blocked by:** 月度成本、烧池与自动分配引擎 + 第一批 golden
 
-- [ ] 每个模型/offering 恰好一条 `selected: true`；selection：exact variant 优先，其次 OpenCode harness，否则经 review 的独立记录
-- [ ] `match` 为 `unknown`/`mismatch` 或 variant 与 offering 不一致时按 unrated 处理并产生 warning
-- [ ] bands 按分数有序、无缺口、覆盖 0–100；task quality floor 驱动 eligible set
-- [ ] harness 不等于 OpenCode 时输出标注 "score measured in X; may differ from OpenCode"
-- [ ] rank 排序按 effective cost 升序，同值按 burn、list cost、模型名、plan id、offering id
-- [ ] 每个 task × plan 输出最便宜 excluded 候选、原因（below_floor / unrated / promo / training / unmetered）与成本差；文案只写 "selected model costs X× as much" 或 "burn is X× higher"，不写 "X× cheaper"
-- [ ] golden #5：GLM-5.3=40.1 OpenCode standard、Kimi=48.6 strong；Kimi selected costs `5.9×` as much as GLM-5.3、`7.3×` as much as MiniMax M3；合成 OpenCode 40.1 vs 其他 harness 46 仍选 40.1（standard）而非静默取 max
+**技术选型、范围边界与 API 契约：**
+- 计算只在 `internal/domain/`（纯 Go 标准库、不新增依赖）；不碰 `cmd/`、`internal/cli/`；不改 `internal/catalog` 既有校验（`business.go` 已校验 bands ordered/gapless、每模型恰好一条 selected、score∈[0,100]；T08 复用，不重复实现）；不改 `catalog/` 生产数据（保持 4 个 YAML、无 quality.yaml）；不实现 CLI 命令或 flag（`--all`/`--quality`/`--allow-unrated`/`--include-free`/`--allow-training` 归 T10/T11/T13），不实现 T12 的陷阱 warnings 规则；运行时不得联网。
+- **ADR-0018 红线**：不嵌入/不分发任何第三方质量分数；测试与 golden 数值只能来自 frozen fixture 的合成/示例值（GLM-5.3 40.1、Kimi 48.6、MiniMax M3 unrated、Step 5 Preview 35.8）；Step 5 Preview 35.8 不得继承给 `step-5`（golden #3）。
+- 与 T03/T06/T07 已锁定 golden 不冲突且保持不变：`0.005484`/`0.332`/Go `15.4785%`/Plus `7.7393%`/PAYG `$9.9452`/UTC+8 `16/9`/Vancouver DST/peak golden #7。
+- 类型契约（字段名/类型固定，供 T10/T11/T12 使用）：
+  - `TaskAssignment` 增加 selected evidence 字段：`QualityHarness string`、`QualityVariant string`、`QualityMatch string`、`QualitySource string`、`QualitySourceURL string`、`QualityMeasuredAt string`（或等价子结构，但须稳定暴露同一组字段），供 `--explain` 与 JSON 读取。
+  - `ExcludedCandidate{Task, PlanID, OfferingID, ModelID, ModelName, Reason string; ListCostUSD, BurnFraction, BurnPct, EffectiveCostUSD float64; SelectedOfferingID string; CostRatio float64; CostBasis string}`：`CostBasis` 为 `burn` 或 `list_cost`；excluded 成本/burn 分母 ≤ epsilon 时 `CostRatio=0`（明确 sentinel，避免除零/Inf 进 JSON）；`Reason` 枚举固定为 `below_floor|unrated|promo|training|unmetered`。
+  - `Sensitivity{Task, PlanID string; Excluded []ExcludedCandidate}` 挂到 `Result.Sensitivity []Sensitivity`（每个 task × plan 一条，按 plan 与 task 顺序稳定排序）；`Excluded` 至少保留最便宜 excluded 候选（同成本按模型名、offering id 确定性 tie-break），并覆盖 SPEC §6.2/golden #5 需要的 below_floor 与 unrated 两类。
+  - `RankRow{Task, PlanID, OfferingID, ModelID, ModelName string; ListCostUSD, BurnFraction, BurnPct, EffectiveCostUSD float64; QualityBand string; QualityScore float64; QualityHarness string; Status string}` 与 `RankRows(task string) []RankRow`（或等价导出函数）：默认只返回 eligible 且已按 SPEC §6.2 排序；`Status` 空串表示 eligible，`--all` 用状态枚举 `unrated|promo|train_on_data|unmetered|below_floor` 由同一分类 helper 提供。
+- 选择与匹配语义（SPEC §4.4/§5.5）：
+  - 每个模型/offering 消费恰好一条 `selected: true` evidence；selection 优先级可测：variant 精确匹配优先 → 其次 `harness == "opencode"` → 否则经 review 的独立记录（显式 `selected: true`）；**禁止按 score 大小静默取 max**；alternates 不参与 eligibility。
+  - 每个 offering 按自身 `variant`/`provider_model_id` 映射到 evidence：`evidence.match != exact` 一律 unrated；`match == exact` 时还需 variant 与 offering `variant` 对应（大小写与空格/连字符/下划线分隔归一后相等，不做模糊别名），否则按 `mismatch` → unrated 并 warning。T04 中 Go `deepseek-v4.1-flash` variant `deepseek-v4.1-flash-1214` 与 Console `...-1017` evidence 为 mismatch→unrated，不得回改 T04 数据。
+  - bands 默认值 `frontier 55 / strong 45 / standard 30 / basic 0`（`internal/config.DefaultQualityBands()` 已提供）；可来自本地 quality 文件且 ordered/gapless 覆盖 0–100；task `quality_floor` 驱动 eligible set（band 不低于 floor）。
+  - 排除原因分类与优先级固定：`promo` > `training` > `unmetered`（仅 metered plan 且 `allowance_usd: null`；PAYG 的 null allowance 不是 unmetered）> `unrated`（缺失/unknown/mismatch/variant 不一致）> `below_floor`；T03 自动分配仍排除 promo/train_on_data/unmetered/unrated/below_floor。
+- Harness 与敏感性文案：
+  - 已选 evidence 的 harness 不等于 `opencode` 时，标注必须使用精确文本 `score measured in X; may differ from OpenCode`（写入 `Result.Warnings`/`Verdict.Warnings`，同时 assignment 暴露 harness X）。
+  - “成本差”口径：metered plan 用 selected 与 excluded 的 `burn_fraction` 比值（`CostBasis="burn"`，golden #5 的 `5.9×`/`7.3×` 即 hard burn 比），PAYG 用 list cost 比值（`CostBasis="list_cost"`）。
+  - 文案只允许 `selected model costs X× as much` 或 `burn is X× higher`（域层提供可格式化的结构化字段，CLI 渲染归 T11），不写 `X× cheaper`，不暗示订阅账单省了钱。
+- rank 排序（SPEC §6.2）：按 `effective_cost` 升序；同值依次按 burn（`burn_fraction`）、list cost、模型名、plan id、offering id；浮点比较沿用 `compareEpsilon`。
+- Fit/verdict 语义沿用 T03/T06/T07，不改 T03/T06/T07 golden；warning 去重沿用现有 `computeVerdict`/`Compute` 方式。
+- Fixture 变更条款：只允许为 golden #5 向 `testdata/golden/fixture.yaml` 补合成数据——`minimax-m3` model + `opencode-go/minimax-m3` offering（input 0.3 / cache_read 0.06 / output 1.2、allowance 60、windows 空、promo/train_on_data/contributor=false、无 evidence=unrated），以及 `glm-5.3` 的 alternate evidence（`harness` 非 opencode、score 46、`match: exact`、`selected: false`，保留原 OpenCode 40.1 `selected: true`）；不得改 `catalog/` 生产数据；补后 T03/T06/T07 golden 必须保持不变。
+- `match=unknown`/`mismatch` 或 variant 不一致的 offering 按 unrated 排除并产生 warning（文案自定，但必须包含模型/offering 与原因）。
+
+**验收项：**
+- [ ] 每个模型/offering 消费恰好一条 `selected: true`；selection 顺序（exact variant → OpenCode harness → 经 review 独立记录）可测且不按 score 取 max；alternates 不参与 eligibility
+- [ ] `match` 为 `unknown`/`mismatch` 或 variant（归一后）与 offering 不一致时按 unrated 处理并产生 warning；T04 Go deepseek 1214 对 1017 evidence 为 mismatch→unrated，T04 数据未改；Step 5 Preview 35.8 不继承给 `step-5`
+- [ ] bands 默认 `frontier55/strong45/standard30/basic0`，ordered/gapless 覆盖 0–100 且可由本地 quality 文件调整；task quality floor 驱动 eligible set
+- [ ] harness 不等于 OpenCode 时精确输出 `score measured in X; may differ from OpenCode`，selected harness 可被 assignment/explain/JSON 读取
+- [ ] rank 数据按 effective cost 升序，同值按 burn、list cost、模型名、plan id、offering id；默认只含 eligible；状态分类 helper 覆盖 `unrated|promo|train_on_data|unmetered|below_floor`
+- [ ] 每个 task × plan 输出最便宜 excluded 候选、原因（below_floor/unrated/promo/training/unmetered）与成本差；`CostBasis` 为 burn（metered）或 list_cost（PAYG）；文案只写 `selected model costs X× as much` 或 `burn is X× higher`，不写 `X× cheaper`
+- [ ] golden #5：GLM-5.3=40.1 OpenCode standard、Kimi=48.6 strong；hard 下 Kimi selected costs `5.9×` as much as GLM-5.3（below floor）、`7.3×` as much as MiniMax M3（unrated，`0.076%` burn）；合成 OpenCode 40.1 vs 其他 harness 46 仍选 40.1（standard），禁止静默取 max；sensitivity 同时列出两类原因
+- [ ] fixture 仅补上述 minimax-m3 与 glm-5.3 alternate 合成数据；`catalog/` 生产数据未改（仍 4 个 YAML，无 quality.yaml）；T03/T06/T07 原有 golden 全部不变
+- [ ] 覆盖上述行为的测试；`gofmt -l .`、`go vet ./...`、`go test -count=1 ./...` 通过
+
+### Verification
+
+```bash
+gofmt -l .        # 必须无输出
+go vet ./...
+go test -count=1 ./...
+```
+
+Go 1.27.5 在 `~/.local/bin/go`。
 
 ## `init` 命令：presets / wizard / 原子写入
 
