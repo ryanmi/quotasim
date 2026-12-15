@@ -240,7 +240,7 @@ Go 1.27.5 在 `~/.local/bin/go`。
 **Blocked by:** 月度成本、烧池与自动分配引擎 + 第一批 golden
 
 **技术选型、范围边界与 API 契约：**
-- 计算只在 `internal/domain/`（纯 Go 标准库、不新增依赖）；不碰 `cmd/`、`internal/cli/`；不改 `internal/catalog` 既有校验（`business.go` 已校验 bands ordered/gapless、每模型恰好一条 selected、score∈[0,100]；T08 复用，不重复实现；仅允许按 fixture 条款更新 `internal/catalog/fixture_test.go` 的 model/offering 计数断言与 `glm-5.3` evidence 记录数断言）；不改 `catalog/` 生产数据（保持 4 个 YAML、无 quality.yaml）；不实现 CLI 命令或 flag（`--all`/`--quality`/`--allow-unrated`/`--include-free`/`--allow-training` 归 T10/T11/T13），不实现 T12 的陷阱 warnings 规则；运行时不得联网。
+- 计算只在 `internal/domain/`（纯 Go 标准库、不新增依赖）；不碰 `cmd/`、`internal/cli/`；不改 `internal/catalog` 既有校验（`business.go` 已校验 bands ordered/gapless、每模型恰好一条 selected、score∈[0,100]；T08 复用，不重复实现；仅允许按 fixture 条款更新 `internal/catalog/fixture_test.go` 的 model/offering 计数断言与 `glm-5.3` evidence 记录数断言，以及更新 `internal/catalog/snapshot_domain_test.go` 中 Go daily 期望为 `glm-5.3-flash`——因生产 Go variant 1214 对 fixture 1017 evidence 按 T08 规则 mismatch→unrated）；不改 `catalog/` 生产数据（保持 4 个 YAML、无 quality.yaml）；不实现 CLI 命令或 flag（`--all`/`--quality`/`--allow-unrated`/`--include-free`/`--allow-training` 归 T10/T11/T13），不实现 T12 的陷阱 warnings 规则；运行时不得联网。
 - **ADR-0018 红线**：不嵌入/不分发任何第三方质量分数；测试与 golden 数值只能是合成/示例值，不得写入真实/第三方质量分数；`fixture.yaml` 的合成值覆盖 GLM-5.3 40.1、Kimi 48.6、MiniMax M3 unrated（Step 5 Preview 仅作为合成 mismatch 用例在测试内存中构造，不写入 `fixture.yaml` 或仓库数据）；Step 5 Preview 分数不得继承给 `step-5`（golden #3）。
 - 与 T03/T06/T07 已锁定 golden 不冲突且保持不变：`0.005484`/`0.332`/Go `15.4785%`/Plus `7.7393%`/PAYG `$9.9452`/UTC+8 `16/9`/Vancouver DST/peak golden #7。
 - 类型契约（字段名/类型固定，供 T10/T11/T12 使用）：
@@ -259,7 +259,7 @@ Go 1.27.5 在 `~/.local/bin/go`。
   - 文案只允许 `selected model costs X× as much` 或 `burn is X× higher`（域层提供可格式化的结构化字段，CLI 渲染归 T11），不写 `X× cheaper`，不暗示订阅账单省了钱。
 - rank 排序（SPEC §6.2）：按 `effective_cost` 升序；同值依次按 burn（`burn_fraction`）、list cost、模型名、plan id、offering id；浮点比较沿用 `compareEpsilon`。
 - Fit/verdict 语义沿用 T03/T06/T07，不改 T03/T06/T07 golden；warning 去重沿用现有 `computeVerdict`/`Compute` 方式。
-- Fixture 变更条款：只允许为 golden #5 向 `testdata/golden/fixture.yaml` 补合成数据——`minimax-m3` model + `opencode-go/minimax-m3` offering（input 0.3 / cache_read 0.06 / output 1.2、allowance 60、windows 空、promo/train_on_data/contributor=false、无 evidence=unrated），以及 `glm-5.3` 的 alternate evidence（`harness` 非 opencode、score 46、`match: exact`、`selected: false`，保留原 OpenCode 40.1 `selected: true`）；允许仅更新 `internal/catalog/fixture_test.go` 的断言：model/offering 计数由 4/10 更新为 5/11，且 `glm-5.3` evidence 记录数断言接受 2 条并仍校验唯一 selected 记录为 OpenCode 40.1（测试断言，非 `business.go` 校验逻辑）；不得改 `catalog/` 生产数据；补后 T03/T06/T07 golden 必须保持不变。
+- Fixture 变更条款：只允许为 golden #5 向 `testdata/golden/fixture.yaml` 补合成数据——`minimax-m3` model + `opencode-go/minimax-m3` offering（input 0.3 / cache_read 0.06 / output 1.2、allowance 60、windows 空、promo/train_on_data/contributor=false、无 evidence=unrated），以及 `glm-5.3` 的 alternate evidence（`harness` 非 opencode、score 46、`match: exact`、`selected: false`，保留原 OpenCode 40.1 `selected: true`）；允许仅更新 `internal/catalog/fixture_test.go` 的断言：model/offering 计数由 4/10 更新为 5/11，且 `glm-5.3` evidence 记录数断言接受 2 条并仍校验唯一 selected 记录为 OpenCode 40.1（测试断言，非 `business.go` 校验逻辑）；另允许更新 `internal/catalog/snapshot_domain_test.go` 的 Go daily 期望为 `glm-5.3-flash`（生产 Go `deepseek-v4.1-flash` variant 1214 对 fixture 1017 evidence 按 T08 规则 mismatch→unrated，仅测试期望，不改 T04 数据）；不得改 `catalog/` 生产数据；补后 T03/T06/T07 golden 必须保持不变。
 - `match=unknown`/`mismatch` 或 variant 不一致的 offering 按 unrated 排除并产生 warning（文案自定，但必须包含模型/offering 与原因）。
 
 **验收项：**
@@ -270,7 +270,7 @@ Go 1.27.5 在 `~/.local/bin/go`。
 - [ ] rank 数据按 effective cost 升序，同值按 burn、list cost、模型名、plan id、offering id；默认只含 eligible；状态分类 helper 覆盖 `unrated|promo|train_on_data|unmetered|below_floor`
 - [ ] 每个 task × plan 输出最便宜 excluded 候选、原因（below_floor/unrated/promo/training/unmetered）与成本差；`CostBasis` 为 burn（metered）或 list_cost（PAYG）；文案只写 `selected model costs X× as much` 或 `burn is X× higher`，不写 `X× cheaper`
 - [ ] golden #5：GLM-5.3=40.1 OpenCode standard、Kimi=48.6 strong；hard 下 Kimi selected costs `5.9×` as much as GLM-5.3（below floor）、`7.3×` as much as MiniMax M3（unrated，`0.076%` burn）；合成 OpenCode 40.1 vs 其他 harness 46 仍选 40.1（standard），禁止静默取 max；sensitivity 同时列出两类原因
-- [ ] fixture 仅补上述 minimax-m3 与 glm-5.3 alternate 合成数据，且仅更新 `internal/catalog/fixture_test.go` 断言（计数 5/11；`glm-5.3` evidence 2 条且唯一 selected 为 OpenCode 40.1）；`catalog/` 生产数据未改（仍 4 个 YAML，无 quality.yaml）；T03/T06/T07 原有 golden 全部不变
+- [ ] fixture 仅补上述 minimax-m3 与 glm-5.3 alternate 合成数据，且仅更新 `internal/catalog/fixture_test.go` 断言（计数 5/11；`glm-5.3` evidence 2 条且唯一 selected 为 OpenCode 40.1）与 `internal/catalog/snapshot_domain_test.go` 的 Go daily 期望（改为 `glm-5.3-flash`，因生产 Go variant 1214 mismatch→unrated）；`catalog/` 生产数据未改（仍 4 个 YAML，无 quality.yaml）；T03/T06/T07 原有 golden 全部不变
 - [ ] 覆盖上述行为的测试；`gofmt -l .`、`go vet ./...`、`go test -count=1 ./...` 通过
 
 ### Verification
