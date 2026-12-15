@@ -287,16 +287,54 @@ Go 1.27.5 在 `~/.local/bin/go`。
 
 ## `init` 命令：presets / wizard / 原子写入
 
-**What to build:** 端到端可用的 `quotasim init`：命名预设、简短 wizard、IANA 时区校验、拒绝意外覆盖与原子写入。
+**What to build:** 端到端可用的 `quotasim init`：命名预设、简短 wizard、IANA 时区校验、拒绝意外覆盖与原子写入；生成并校验用户本地 `workload.yaml`。
 
-**Blocked by:** JSON Schema 嵌入层 + frozen math fixture
+**Blocked by:** 仓库脚手架、CLI 入口与许可证；JSON Schema 嵌入层 + frozen math fixture；本地质量证据契约与加载
 
-- [ ] 支持 `init [--preset light|typical|heavy] [--yes] [--force] [--dir DIR]`
-- [ ] presets：light = 100 daily + 8 hard；typical = 300 + 25；heavy = 800 + 60；token profile 与 SPEC §5.6 一致
-- [ ] wizard 的“每工作日任务数”按 22 工作日/月换算月度计数；`--preset` 直接用月度计数
-- [ ] 系统时区为有效 IANA zone 时使用，否则提示或回退 UTC；active_hours 默认工作日 09–18
-- [ ] 默认写 XDG 配置路径（Windows 用 os.UserConfigDir）；已有 workload 不覆盖除非 `--force`；写入为原子替换
-- [ ] 打印下一步提示 `quotasim compare` 及本地质量证据默认路径提示（仓库不分发质量数据）；输出 workload 通过 schema 校验
+**技术选型、范围边界与 API/行为契约：**
+- 包边界：`internal/config` 负责 workload 构造（presets/wizard 数据模型）、默认路径解析（`os.UserConfigDir()`/XDG）、YAML 渲染与原子写入；`internal/cli` 只注册 cobra `init` 子命令、flag、wizard 提示与输出；生成内容在落盘前必须经 `internal/catalog.LoadWorkload`（YAML→JSON→schema + business 校验）。不改 `internal/catalog`、`internal/domain`、`cmd/`；不引入新依赖（沿用 cobra/yaml.v3/jsonschema）。
+- 范围边界：不实现 `compare`/`rank` 及其 flag（`--quality`/`--config`/`--catalog`/`--plan`/`--json`/`--explain`/`--all` 归 T10/T11/T13）；**只写 `workload.yaml`，不创建/不写 `quality.yaml`**；不联网；不实现 `catalog-sync`/live drift。
+- `time/tzdata`：T06 将其放在 `internal/domain`；init 路径必须自带 blank import（放 `internal/config` 或 `internal/cli`），保证独立构建/Windows 下 IANA 时区校验可用。
+- CLI 语法与语义（SPEC §6/§7）：
+  - `quotasim init [--preset light|typical|heavy] [--yes] [--force] [--dir DIR]`
+  - `--preset` 直接用该预设月度计数、跳过 wizard（等效非交互，无需再给 `--yes`）；未知 preset 报错并列出 `light|typical|heavy`，exit 1。
+  - `--yes` 接受全部默认（非交互）：预设默认 `typical`（300 daily + 25 hard），时区取有效系统 IANA zone 否则 `UTC`，active hours 默认工作日 09:00–18:00，省略 peaks。
+  - 无 `--preset` 且无 `--yes` 时运行 wizard；若 stdin 不是 TTY（无法交互）则报错并提示使用 `--yes`/`--preset`，exit 1，不得挂起或静默接受默认值。
+  - `--force` 仅用于覆盖已存在目标；无 `--force` 且目标 `workload.yaml` 已存在：拒绝覆盖、stderr 提示、exit 1（exit 2 保留给“无可行 setup”，init 不使用）。
+  - `--dir DIR` 仅覆盖目录，目标固定为 `DIR/workload.yaml`；目录不存在时 `os.MkdirAll(dir, 0o755)`；支持相对/绝对路径；覆盖检查针对该目标路径。默认路径为 `os.UserConfigDir()/quotasim/workload.yaml`（Windows 用 `os.UserConfigDir()`）。
+  - 输出流与退出码：下一步提示写 stdout；时区回退 warning 与错误写 stderr；init 退出码只用 0（成功）/1（配置/数据错误或拒绝覆盖/取消）。
+- 生成内容契约（可测）：
+  - `version: 1`；`quality.benchmark: aa-coding-agent@2.1`；`quality.accept_sources: [independent]`；`time_profile.active_hours: [{days: [mon,tue,wed,thu,fri], start: "09:00", end: "18:00"}]`；`time_profile.timezone` 写有效 IANA 名，回退固定为 `"UTC"`（`Local`/无效/空视为无效）。
+  - presets 月度计数：light = 100 daily + 8 hard；typical = 300 daily + 25 hard；heavy = 800 daily + 60 hard。
+  - token profile 固定：daily `input_tokens=40000`、`output_tokens=6000`、`cache_hit_rate=0.7`、`quality_floor=standard`；hard `input_tokens=120000`、`output_tokens=20000`、`cache_hit_rate=0.5`、`quality_floor=strong`。
+  - presets 与 `--yes` 省略 `peaks`（不写该字段）。
+  - wizard 最多 4 问：①时区（默认有效系统 IANA 否则 UTC）；②daily 每工作日任务数（默认 14）；③hard 每月任务数（默认 25）；④可选 peaks（留空/`none` 省略）。daily 月计数 = 每工作日任务数 × 22（精确整数乘法，无取整）；键入非负整数（0 合法），负数/非数字/溢出报错并重新提示；EOF/Ctrl-C 中止，不写盘，exit 1。若提供 peaks，counts 必须为各自 `≤ per_month` 的非负整数，否则报错并重新提示；最终仍复用 `LoadWorkload` 业务校验。
+  - 输出为带注释的 YAML（ADR-0015：commented workload）：至少包含固定头部/字段说明的 `#` 注释行，同时能被 `LoadWorkload` 正常加载；字段顺序稳定、无时间戳/随机内容，便于测试断言。
+  - 写入前必须先渲染成 YAML 字节并通过 `catalog.LoadWorkload`；校验失败不得创建/修改目标文件、不得破坏已有文件。wizard 通过注入的 stdin/stdout（cobra `SetIn`/`SetOut` 或接收 answers 的纯函数）测试，不依赖真实 TTY。
+  - 原子写入：在目标同目录 `os.CreateTemp` 写满→close→`os.Rename` 替换；文件权限 `0o644`；任一步失败清理临时文件并保留旧文件。
+- 下一步提示：成功后在 stdout 打印 `quotasim compare` 及本地质量证据默认路径提示（复用 `config.DefaultQualityPath()`，如 `~/.config/quotasim/quality.yaml`，Windows 用 `os.UserConfigDir()`），说明仓库不分发质量数据、需用户自行提供本地文件（ADR-0018），且 init 不创建该文件。
+- Fixture/测试边界与红线：禁止改 `testdata/golden/fixture.yaml`、`catalog/` 四个生产 YAML、SPEC/CONTEXT/ADR；init 不引入新 golden 数字；测试只用 `t.TempDir()` + `t.Setenv("XDG_CONFIG_HOME"/"HOME"/"APPDATA")` 重定向，禁止写真实用户配置目录；如需样例只允许新增 `testdata` 下合成 workload 样例（仅示例值，不嵌真实质量分数）。
+
+**验收项：**
+- [ ] 支持 `init [--preset light|typical|heavy] [--yes] [--force] [--dir DIR]`；未知 preset/未知 flag/无 TTY 未 `--yes` 均 exit 1 且不写文件
+- [ ] presets：light = 100 daily + 8 hard；typical = 300 + 25；heavy = 800 + 60；token profile 与 `quality` 字段符合上述契约
+- [ ] wizard 最多 4 问，“每工作日任务数 × 22”换算月度计数（整数、无取整）；`--preset`/`--yes` 跳过 wizard；`--yes` 默认 typical + 有效系统时区/UTC + 09–18 + 无 peaks；EOF/取消不写盘且 exit 1
+- [ ] 系统时区为有效 IANA zone 时使用，否则 warning（stderr）并回退 `"UTC"`；active_hours 默认工作日 09–18；init 路径自带 `time/tzdata` import
+- [ ] 默认写 `os.UserConfigDir()/quotasim/workload.yaml`，`--dir` 写 `DIR/workload.yaml`（目录自动创建）；已有文件不覆盖除非 `--force`（无 --force exit 1）；原子替换（同目录临时文件 + rename，0644，失败清理且保留旧文件）
+- [ ] 生成 YAML 带注释、字段顺序稳定，写入前通过 `LoadWorkload`（schema+business）校验；非法输入/校验失败不产生/不破坏目标文件
+- [ ] 成功后 stdout 打印 `quotasim compare` 与本地质量证据默认路径提示（仓库不分发质量数据、不创建 quality.yaml）
+- [ ] 不改 `testdata/golden/fixture.yaml`、`catalog/` 生产数据、`internal/catalog`/`internal/domain`；测试用临时目录与环境变量重定向，不写真实配置目录
+- [ ] 覆盖上述行为的测试；`gofmt -l .`、`go vet ./...`、`go test -count=1 ./...` 通过
+
+### Verification
+
+```bash
+gofmt -l .        # 必须无输出
+go vet ./...
+go test -count=1 ./...
+```
+
+Go 1.27.5 在 `~/.local/bin/go`。收工 Status 按既有格式记录验证输出与独立审查结论。
 
 ## `compare` 命令：表格、双判定、警告、`--plan`、`--explain`
 
