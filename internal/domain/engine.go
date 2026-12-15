@@ -27,9 +27,12 @@ type Input struct {
 
 // Result is the monthly cost, burn, assignment, and verdict for all plans.
 type Result struct {
-	Setups   []Setup
-	Verdict  Verdict
-	Warnings []string
+	Setups      []Setup
+	Verdict     Verdict
+	Warnings    []string
+	Sensitivity []Sensitivity
+
+	rankRowsByTask map[string][]RankRow
 }
 
 // Verdict holds the rule A dual recommendation.
@@ -63,17 +66,23 @@ type Setup struct {
 
 // TaskAssignment is the chosen offering and cost breakdown for one task type.
 type TaskAssignment struct {
-	Task             string
-	OfferingID       string
-	ModelID          string
-	ModelName        string
-	QualityBand      string
-	QualityScore     float64
-	ListCostUSD      float64
-	BurnFraction     float64
-	BurnPct          float64
-	EffectiveCostUSD float64
-	PerMonth         int
+	Task              string
+	OfferingID        string
+	ModelID           string
+	ModelName         string
+	QualityBand       string
+	QualityScore      float64
+	QualityHarness    string
+	QualityVariant    string
+	QualityMatch      string
+	QualitySource     string
+	QualitySourceURL  string
+	QualityMeasuredAt string
+	ListCostUSD       float64
+	BurnFraction      float64
+	BurnPct           float64
+	EffectiveCostUSD  float64
+	PerMonth          int
 }
 
 // ListCost computes the time-weighted list cost for one task on one offering
@@ -117,24 +126,26 @@ func listCostWithMultiplier(offering catalog.Offering, task catalog.Task, multip
 	return cost * multiplier, warnings
 }
 
-type candidate struct {
-	offering     *catalog.Offering
-	model        *catalog.Model
-	qualityBand  string
-	qualityScore float64
-	bandIndex    int
-	listCost     float64
-	burnFraction float64
-	burnPct      float64
+type candidateEval struct {
+	offering      *catalog.Offering
+	model         *catalog.Model
+	quality       offeringQuality
+	status        string
+	reason        string
+	listCost      float64
+	burnFraction  float64
+	burnPct       float64
+	effectiveCost float64
 }
 
-// Compute calculates all setup rows, their burn/fit diagnostics, and the
-// rule A verdict. Metered plans evaluate the 30d monthly limit always and
-// the 5h/7d window limits when workload.peaks is provided: fit is "yes" when
-// every checked limit passes with peaks, "no" (blocked) when any checked
-// limit fails, and "unknown" (monthly_only) when monthly passes without
-// peaks. PAYG is fit=yes/no_limits when feasible; a task with no eligible
-// offering yields fit=no/no_eligible and is excluded from recommendations.
+// Compute calculates all setup rows, their burn/fit diagnostics, quality
+// sensitivity, rank rows, and the rule A verdict. Metered plans evaluate the
+// 30d monthly limit always and the 5h/7d window limits when workload.peaks is
+// provided: fit is "yes" when every checked limit passes with peaks, "no"
+// (blocked) when any checked limit fails, and "unknown" (monthly_only) when
+// monthly passes without peaks. PAYG is fit=yes/no_limits when feasible; a task
+// with no eligible offering yields fit=no/no_eligible and is excluded from
+// recommendations.
 func Compute(in Input) (*Result, error) {
 	if in.Plans == nil || in.Models == nil || in.Offerings == nil || in.Quality == nil || in.Workload == nil {
 		return nil, errors.New("domain: plans, models, offerings, quality, and workload are required")
@@ -172,6 +183,11 @@ func Compute(in Input) (*Result, error) {
 	}
 
 	result := &Result{Warnings: []string{}}
+	result.rankRowsByTask = make(map[string][]RankRow, len(in.Workload.Tasks))
+	for _, task := range in.Workload.Tasks {
+		result.rankRowsByTask[task.Name] = []RankRow{}
+	}
+	result.Sensitivity = make([]Sensitivity, 0, len(in.Plans.Plans)*len(in.Workload.Tasks))
 	warningSeen := make(map[string]bool)
 	addWarning := func(w string) {
 		if !warningSeen[w] {
@@ -192,13 +208,28 @@ func Compute(in Input) (*Result, error) {
 		offeringsByID[offering.ID] = offering
 	}
 
+	qualityByOffering := make(map[string]offeringQuality, len(in.Offerings.Offerings))
+	for i := range in.Offerings.Offerings {
+		offering := &in.Offerings.Offerings[i]
+		model, ok := modelsByID[offering.Model]
+		if !ok {
+			return nil, fmt.Errorf("offering %q: unknown model %q", offering.ID, offering.Model)
+		}
+		qualityByOffering[offering.ID] = evaluateOfferingQuality(offering, model.ID, in.Quality, addWarning)
+	}
+
 	for i := range in.Plans.Plans {
 		plan := &in.Plans.Plans[i]
-		setup, err := computeSetup(plan, in, modelsByID, offeringsByID, floorIndex, multipliers, addWarning)
+		setup, err := computeSetup(
+			plan, in, modelsByID, offeringsByID, floorIndex, multipliers, qualityByOffering, addWarning, result)
 		if err != nil {
 			return nil, err
 		}
 		result.Setups = append(result.Setups, setup)
+	}
+
+	for _, task := range in.Workload.Tasks {
+		sortRankRows(result.rankRowsByTask[task.Name])
 	}
 
 	result.Verdict = computeVerdict(result.Setups, result.Warnings)
@@ -215,7 +246,9 @@ func computeSetup(
 	offeringsByID map[string]*catalog.Offering,
 	floorIndex map[string]int,
 	multipliers map[string]float64,
+	qualityByOffering map[string]offeringQuality,
 	addWarning func(string),
+	result *Result,
 ) (Setup, error) {
 	payg := plan.Meter == nil
 	setup := Setup{
@@ -227,24 +260,37 @@ func computeSetup(
 	}
 
 	for _, task := range in.Workload.Tasks {
-		winner, ok, err := selectCandidate(plan, payg, task, in, modelsByID, floorIndex, multipliers, addWarning)
+		evals, winner, err := evaluatePlanTask(
+			plan, payg, task, in, modelsByID, floorIndex, multipliers, qualityByOffering, addWarning)
 		if err != nil {
 			return Setup{}, err
 		}
-		if !ok {
+		for _, ev := range evals {
+			result.rankRowsByTask[task.Name] = append(
+				result.rankRowsByTask[task.Name], rankRowFromEval(task.Name, plan.ID, ev))
+		}
+		result.Sensitivity = append(
+			result.Sensitivity, buildSensitivity(task.Name, plan, payg, evals, winner))
+		if winner == nil {
 			setup.NoEligibleTasks = append(setup.NoEligibleTasks, task.Name)
 			continue
 		}
 
 		assignment := TaskAssignment{
-			Task:         task.Name,
-			OfferingID:   winner.offering.ID,
-			ModelID:      winner.model.ID,
-			ModelName:    winner.model.Name,
-			QualityBand:  winner.qualityBand,
-			QualityScore: winner.qualityScore,
-			ListCostUSD:  winner.listCost,
-			PerMonth:     task.PerMonth,
+			Task:              task.Name,
+			OfferingID:        winner.offering.ID,
+			ModelID:           winner.model.ID,
+			ModelName:         winner.model.Name,
+			QualityBand:       winner.quality.bandID,
+			QualityScore:      winner.quality.score,
+			QualityHarness:    winner.quality.harness,
+			QualityVariant:    winner.quality.variant,
+			QualityMatch:      winner.quality.match,
+			QualitySource:     winner.quality.source,
+			QualitySourceURL:  winner.quality.sourceURL,
+			QualityMeasuredAt: winner.quality.measuredAt,
+			ListCostUSD:       winner.listCost,
+			PerMonth:          task.PerMonth,
 		}
 		if payg {
 			// PAYG has no allowance or meter; effective cost equals list cost.
@@ -310,7 +356,7 @@ func computeSetup(
 	return setup, nil
 }
 
-func selectCandidate(
+func evaluatePlanTask(
 	plan *catalog.Plan,
 	payg bool,
 	task catalog.Task,
@@ -318,95 +364,58 @@ func selectCandidate(
 	modelsByID map[string]*catalog.Model,
 	floorIndex map[string]int,
 	multipliers map[string]float64,
+	qualityByOffering map[string]offeringQuality,
 	addWarning func(string),
-) (*candidate, bool, error) {
-	var best *candidate
+) ([]candidateEval, *candidateEval, error) {
+	floorIdx := floorIndex[task.QualityFloor]
+	evals := make([]candidateEval, 0)
+	bestIdx := -1
 	for i := range in.Offerings.Offerings {
 		offering := &in.Offerings.Offerings[i]
 		if offering.Plan != plan.ID {
 			continue
 		}
-		if offering.Promo || offering.TrainOnData {
-			continue
-		}
-		if !payg && offering.AllowanceUSD == nil {
-			// Unmetered offering on a metered plan cannot enter burn ranking.
-			continue
-		}
 		model, ok := modelsByID[offering.Model]
 		if !ok {
-			return nil, false, fmt.Errorf("offering %q: unknown model %q", offering.ID, offering.Model)
+			return nil, nil, fmt.Errorf("offering %q: unknown model %q", offering.ID, offering.Model)
 		}
-		score, bandID, bandIdx, eligible := baseEligibility(model.ID, task, in.Quality, floorIndex)
-		if !eligible {
-			continue
-		}
+		quality := qualityByOffering[offering.ID]
+		status, reason := classifyOffering(offering, payg, quality, floorIdx)
 		listCost, warnings := listCostWithMultiplier(*offering, task, multipliers[offering.ID])
 		for _, warning := range warnings {
 			addWarning(warning)
 		}
-
-		cand := &candidate{
-			offering:     offering,
-			model:        model,
-			qualityBand:  bandID,
-			qualityScore: score,
-			bandIndex:    bandIdx,
-			listCost:     listCost,
+		ev := candidateEval{
+			offering: offering,
+			model:    model,
+			quality:  quality,
+			status:   status,
+			reason:   reason,
+			listCost: listCost,
 		}
-		if !payg {
-			allowance := *offering.AllowanceUSD
-			cand.burnFraction = listCost / allowance
-			cand.burnPct = 100 * cand.burnFraction
+		if payg {
+			ev.effectiveCost = listCost
+		} else if offering.AllowanceUSD != nil && *offering.AllowanceUSD > 0 {
+			ev.burnFraction = listCost / *offering.AllowanceUSD
+			ev.burnPct = 100 * ev.burnFraction
+			ev.effectiveCost = plan.PriceUSDMonth * ev.burnFraction
 		}
-
-		if best == nil || betterCandidate(cand, best, payg) {
-			best = cand
+		evals = append(evals, ev)
+		if ev.status == StatusEligible {
+			idx := len(evals) - 1
+			if bestIdx == -1 || betterCandidate(&evals[idx], &evals[bestIdx], payg) {
+				bestIdx = idx
+			}
 		}
 	}
-	return best, best != nil, nil
+	var best *candidateEval
+	if bestIdx >= 0 {
+		best = &evals[bestIdx]
+	}
+	return evals, best, nil
 }
 
-// baseEligibility applies only the T03 quality gate: consume the selected
-// evidence record for the model, require match=exact, and require the score's
-// band to be at least the task's quality floor. Multi-evidence selection,
-// harness annotations, unrated warnings, and sensitivity belong to T08.
-func baseEligibility(
-	modelID string,
-	task catalog.Task,
-	quality *catalog.Quality,
-	floorIndex map[string]int,
-) (score float64, bandID string, bandIdx int, eligible bool) {
-	records := quality.Evidence[modelID]
-	var selected *catalog.Evidence
-	for i := range records {
-		if records[i].Selected {
-			selected = &records[i]
-			break
-		}
-	}
-	if selected == nil || selected.Match != "exact" {
-		return 0, "", 0, false
-	}
-	bandIdx = -1
-	for i, band := range quality.Bands {
-		if selected.Score >= band.Min {
-			bandID = band.ID
-			bandIdx = i
-			break
-		}
-	}
-	if bandIdx == -1 {
-		return 0, "", 0, false
-	}
-	floor := floorIndex[task.QualityFloor]
-	if bandIdx > floor {
-		return selected.Score, bandID, bandIdx, false
-	}
-	return selected.Score, bandID, bandIdx, true
-}
-
-func betterCandidate(a, b *candidate, payg bool) bool {
+func betterCandidate(a, b *candidateEval, payg bool) bool {
 	if payg {
 		if !floatEqual(a.listCost, b.listCost) {
 			return a.listCost < b.listCost
@@ -420,9 +429,9 @@ func betterCandidate(a, b *candidate, payg bool) bool {
 	if !floatEqual(a.burnFraction, b.burnFraction) {
 		return a.burnFraction < b.burnFraction
 	}
-	if a.bandIndex != b.bandIndex {
+	if a.quality.bandIdx != b.quality.bandIdx {
 		// Bands are ordered from highest to lowest.
-		return a.bandIndex < b.bandIndex
+		return a.quality.bandIdx < b.quality.bandIdx
 	}
 	if !floatEqual(a.listCost, b.listCost) {
 		return a.listCost < b.listCost

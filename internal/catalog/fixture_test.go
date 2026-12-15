@@ -46,15 +46,16 @@ func TestFrozenFixtureValid(t *testing.T) {
 		t.Errorf("fixture missing plans: %v", wantPlans)
 	}
 
-	// Models needed by SPEC §5.4/§5.5 evidence plus golden #6 GLM-5.3-Flash.
-	if len(models.Models) != 4 {
-		t.Fatalf("fixture models count = %d, want 4", len(models.Models))
+	// Models needed by SPEC §5.4/§5.5 evidence plus golden #6 GLM-5.3-Flash
+	// and golden #5 MiniMax M3 (unrated).
+	if len(models.Models) != 5 {
+		t.Fatalf("fixture models count = %d, want 5", len(models.Models))
 	}
 
 	// Offerings: both golden tasks have an offering under every plan, plus the
-	// golden #6 GLM-5.3-Flash Go offering.
-	if len(offerings.Offerings) != 10 {
-		t.Fatalf("fixture offerings count = %d, want 10", len(offerings.Offerings))
+	// golden #6 GLM-5.3-Flash Go offering and golden #5 MiniMax M3 Go offering.
+	if len(offerings.Offerings) != 11 {
+		t.Fatalf("fixture offerings count = %d, want 11", len(offerings.Offerings))
 	}
 	for _, planID := range []string{"opencode-go", "opencode-go-plus", "opencode-console"} {
 		for _, modelID := range []string{"deepseek-v4.1-flash", "kimi-k3.1-pro"} {
@@ -109,6 +110,27 @@ func TestFrozenFixtureValid(t *testing.T) {
 		t.Errorf("Go Plus Kimi allowance = %v, want 120", plusKimi.AllowanceUSD)
 	}
 
+	goMiniMax := findOffering(t, offerings, "opencode-go/minimax-m3")
+	if goMiniMax.Model != "minimax-m3" || goMiniMax.Plan != "opencode-go" {
+		t.Errorf("Go MiniMax M3 offering plan/model = %q/%q, want opencode-go/minimax-m3",
+			goMiniMax.Plan, goMiniMax.Model)
+	}
+	if goMiniMax.AllowanceUSD == nil || *goMiniMax.AllowanceUSD != 60 {
+		t.Errorf("Go MiniMax M3 allowance = %v, want 60", goMiniMax.AllowanceUSD)
+	}
+	miniBase := goMiniMax.PriceSchedule.Base
+	if miniBase.Input != 0.3 || miniBase.Output != 1.2 || miniBase.CacheRead == nil ||
+		*miniBase.CacheRead != 0.06 {
+		t.Errorf("Go MiniMax M3 base prices = %+v, want input=0.3 cache_read=0.06 output=1.2", miniBase)
+	}
+	if len(goMiniMax.PriceSchedule.Windows) != 0 {
+		t.Errorf("Go MiniMax M3 price windows = %d, want 0", len(goMiniMax.PriceSchedule.Windows))
+	}
+	if goMiniMax.Promo || goMiniMax.TrainOnData || goMiniMax.Contributor {
+		t.Errorf("Go MiniMax M3 flags = promo:%v train:%v contrib:%v, want all false",
+			goMiniMax.Promo, goMiniMax.TrainOnData, goMiniMax.Contributor)
+	}
+
 	// Quality evidence from SPEC §5.5.
 	if quality.Benchmark.ID != "aa-coding-agent" || quality.Benchmark.Version != "2.1" {
 		t.Errorf("benchmark = %s@%s, want aa-coding-agent@2.1", quality.Benchmark.ID, quality.Benchmark.Version)
@@ -130,12 +152,46 @@ func TestFrozenFixtureValid(t *testing.T) {
 	}
 	for modelID, wantScore := range wantScores {
 		records := quality.Evidence[modelID]
-		if len(records) != 1 {
-			t.Fatalf("quality evidence %q records = %d, want 1", modelID, len(records))
+		wantRecords := 1
+		if modelID == "glm-5.3" {
+			wantRecords = 2
 		}
-		if records[0].Score != wantScore || !records[0].Selected || records[0].Match != "exact" {
-			t.Errorf("quality evidence %q = %+v, want score %v selected exact", modelID, records[0], wantScore)
+		if len(records) != wantRecords {
+			t.Fatalf("quality evidence %q records = %d, want %d", modelID, len(records), wantRecords)
 		}
+		var selected *Evidence
+		for i := range records {
+			if records[i].Selected {
+				if selected != nil {
+					t.Fatalf("quality evidence %q has multiple selected records", modelID)
+				}
+				selected = &records[i]
+			}
+		}
+		if selected == nil {
+			t.Fatalf("quality evidence %q has no selected record", modelID)
+		}
+		if selected.Score != wantScore || selected.Match != "exact" {
+			t.Errorf("quality evidence %q selected = %+v, want score %v exact", modelID, *selected, wantScore)
+		}
+		if modelID == "glm-5.3" {
+			if selected.Harness != "opencode" {
+				t.Errorf("glm-5.3 selected harness = %q, want opencode", selected.Harness)
+			}
+			var alternate *Evidence
+			for i := range records {
+				if !records[i].Selected {
+					alternate = &records[i]
+				}
+			}
+			if alternate == nil || alternate.Harness == "opencode" || alternate.Score != 46 ||
+				alternate.Match != "exact" {
+				t.Errorf("glm-5.3 alternate evidence = %+v, want non-opencode exact score 46 unselected", alternate)
+			}
+		}
+	}
+	if records, ok := quality.Evidence["minimax-m3"]; ok {
+		t.Errorf("quality evidence minimax-m3 = %d records, want none (unrated)", len(records))
 	}
 
 	// Workload from SPEC §5.6.

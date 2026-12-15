@@ -72,6 +72,14 @@ models:
     family: glm-flash
     release_date: 2026-08-26
 
+  - id: minimax-m3
+    name: MiniMax-M3
+    vendor: MiniMax
+    context: 1000000
+    open_weights: true
+    family: minimax-m
+    release_date: 2026-06-01
+
 offerings:
   - id: opencode-go/deepseek-v4.1-flash
     model: deepseek-v4.1-flash
@@ -299,6 +307,27 @@ offerings:
     effective_until: null
     notes: "frozen fixture; golden #6 synthetic offering (SPEC Appendix A)"
 
+  - id: opencode-go/minimax-m3
+    model: minimax-m3
+    plan: opencode-go
+    provider: opencode
+    provider_model_id: minimax-m3
+    variant: MiniMax-M3
+    price_schedule:
+      base:
+        input: 0.3
+        cache_read: 0.06
+        output: 1.2
+      windows: []
+    allowance_usd: 60
+    promo: false
+    train_on_data: false
+    contributor: false
+    source_url: https://opencode.ai/inference/go/v1/models
+    verified_at: 2026-12-14
+    effective_until: null
+    notes: "frozen fixture; golden #5 synthetic unrated offering (SPEC Appendix A)"
+
 quality:
   benchmark:
     id: aa-coding-agent
@@ -343,6 +372,15 @@ quality:
         measured_at: 2026-12-12
         match: exact
         selected: true
+      - variant: GLM-5.3
+        benchmark_model_id: glm-5-3
+        harness: other-harness
+        score: 46
+        source: independent
+        source_url: https://example.com/quotasim/synthetic-quality
+        measured_at: 2026-12-12
+        match: exact
+        selected: false
     glm-5.3-flash:
       - variant: GLM-5.3-Flash
         benchmark_model_id: glm-5-3-flash

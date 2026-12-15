@@ -65,8 +65,11 @@ func TestEmbeddedSnapshotComputesWithDomainEngine(t *testing.T) {
 	for _, assignment := range goSetup.Assignment {
 		switch assignment.Task {
 		case "daily":
-			if assignment.ModelID != "deepseek-v4.1-flash" {
-				t.Errorf("Go daily assignment model = %q, want deepseek-v4.1-flash", assignment.ModelID)
+			// T08 variant matching makes Go deepseek-v4.1-flash-1214 unrated
+			// against the 1017 fixture evidence (Console matches 1017), so the
+			// next eligible daily offering on Go is GLM-5.3-Flash.
+			if assignment.ModelID != "glm-5.3-flash" {
+				t.Errorf("Go daily assignment model = %q, want glm-5.3-flash", assignment.ModelID)
 			}
 		case "hard":
 			if assignment.ModelID != "kimi-k3.1-pro" {

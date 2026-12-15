@@ -263,15 +263,15 @@ Go 1.27.5 在 `~/.local/bin/go`。
 - `match=unknown`/`mismatch` 或 variant 不一致的 offering 按 unrated 排除并产生 warning（文案自定，但必须包含模型/offering 与原因）。
 
 **验收项：**
-- [ ] 每个模型/offering 消费恰好一条 `selected: true`；selection 顺序（exact variant → OpenCode harness → 经 review 独立记录）可测且不按 score 取 max；alternates 不参与 eligibility
-- [ ] `match` 为 `unknown`/`mismatch` 或 variant（归一后）与 offering 不一致时按 unrated 处理并产生 warning；T04 Go deepseek 1214 对 1017 evidence 为 mismatch→unrated、Step 5 Preview 合成分数不继承给 `step-5`：两项均以内存构造的合成 quality + 生产 catalog 快照验证，不改 `fixture.yaml`、不回改 T04 数据
-- [ ] bands 默认 `frontier55/strong45/standard30/basic0`，ordered/gapless 覆盖 0–100 且可由本地 quality 文件调整；task quality floor 驱动 eligible set
-- [ ] harness 不等于 OpenCode 时精确输出 `score measured in X; may differ from OpenCode`，selected harness 可被 assignment/explain/JSON 读取
-- [ ] rank 数据按 effective cost 升序，同值按 burn、list cost、模型名、plan id、offering id；默认只含 eligible；状态分类 helper 覆盖 `unrated|promo|train_on_data|unmetered|below_floor`
-- [ ] 每个 task × plan 输出最便宜 excluded 候选、原因（below_floor/unrated/promo/training/unmetered）与成本差；`CostBasis` 为 burn（metered）或 list_cost（PAYG）；文案只写 `selected model costs X× as much` 或 `burn is X× higher`，不写 `X× cheaper`
-- [ ] golden #5：GLM-5.3=40.1 OpenCode standard、Kimi=48.6 strong；hard 下 Kimi selected costs `5.9×` as much as GLM-5.3（below floor）、`7.3×` as much as MiniMax M3（unrated，`0.076%` burn）；合成 OpenCode 40.1 vs 其他 harness 46 仍选 40.1（standard），禁止静默取 max；sensitivity 同时列出两类原因
-- [ ] fixture 仅补上述 minimax-m3 与 glm-5.3 alternate 合成数据，且仅更新 `internal/catalog/fixture_test.go` 断言（计数 5/11；`glm-5.3` evidence 2 条且唯一 selected 为 OpenCode 40.1）与 `internal/catalog/snapshot_domain_test.go` 的 Go daily 期望（改为 `glm-5.3-flash`，因生产 Go variant 1214 mismatch→unrated）；`catalog/` 生产数据未改（仍 4 个 YAML，无 quality.yaml）；T03/T06/T07 原有 golden 全部不变
-- [ ] 覆盖上述行为的测试；`gofmt -l .`、`go vet ./...`、`go test -count=1 ./...` 通过
+- [x] 每个模型/offering 消费恰好一条 `selected: true`；selection 顺序（exact variant → OpenCode harness → 经 review 独立记录）可测且不按 score 取 max；alternates 不参与 eligibility
+- [x] `match` 为 `unknown`/`mismatch` 或 variant（归一后）与 offering 不一致时按 unrated 处理并产生 warning；T04 Go deepseek 1214 对 1017 evidence 为 mismatch→unrated、Step 5 Preview 合成分数不继承给 `step-5`：两项均以内存构造的合成 quality + 生产 catalog 快照验证，不改 `fixture.yaml`、不回改 T04 数据
+- [x] bands 默认 `frontier55/strong45/standard30/basic0`，ordered/gapless 覆盖 0–100 且可由本地 quality 文件调整；task quality floor 驱动 eligible set
+- [x] harness 不等于 OpenCode 时精确输出 `score measured in X; may differ from OpenCode`，selected harness 可被 assignment/explain/JSON 读取
+- [x] rank 数据按 effective cost 升序，同值按 burn、list cost、模型名、plan id、offering id；默认只含 eligible；状态分类 helper 覆盖 `unrated|promo|train_on_data|unmetered|below_floor`
+- [x] 每个 task × plan 输出最便宜 excluded 候选、原因（below_floor/unrated/promo/training/unmetered）与成本差；`CostBasis` 为 burn（metered）或 list_cost（PAYG）；文案只写 `selected model costs X× as much` 或 `burn is X× higher`，不写 `X× cheaper`
+- [x] golden #5：GLM-5.3=40.1 OpenCode standard、Kimi=48.6 strong；hard 下 Kimi selected costs `5.9×` as much as GLM-5.3（below floor）、`7.3×` as much as MiniMax M3（unrated，`0.076%` burn）；合成 OpenCode 40.1 vs 其他 harness 46 仍选 40.1（standard），禁止静默取 max；sensitivity 同时列出两类原因
+- [x] fixture 仅补上述 minimax-m3 与 glm-5.3 alternate 合成数据，且仅更新 `internal/catalog/fixture_test.go` 断言（计数 5/11；`glm-5.3` evidence 2 条且唯一 selected 为 OpenCode 40.1）与 `internal/catalog/snapshot_domain_test.go` 的 Go daily 期望（改为 `glm-5.3-flash`，因生产 Go variant 1214 mismatch→unrated）；`catalog/` 生产数据未改（仍 4 个 YAML，无 quality.yaml）；T03/T06/T07 原有 golden 全部不变
+- [x] 覆盖上述行为的测试；`gofmt -l .`、`go vet ./...`、`go test -count=1 ./...` 通过
 
 ### Verification
 
@@ -282,6 +282,8 @@ go test -count=1 ./...
 ```
 
 Go 1.27.5 在 `~/.local/bin/go`。
+
+**Status:** done — 验证：`gofmt -l .` 无输出、`go vet ./...` 通过、`go test -count=1 ./...` 通过；独立代码审查 `reviewer-hy4-flash` 发现 1 条阻断（`snapshot_domain_test.go` 期望更新越出票面白名单，代码正确且必要）→ 编排者修订票面显式授权（`722ec33`）→ 复审核对「阻断已解除」；非阻断建议记录：`offeringQuality.evidence` 死字段、`computeSetup` 参数/职责偏多、枚举裸 string、selection priority 未含 match。实现：`internal/domain/quality.go`、`engine.go`（selected evidence 字段、`Sensitivity`、`RankRows`/`RankRowsAll`）；golden #5 hard Kimi 选中、GLM-5.3 below_floor 5.899×、MiniMax M3 unrated 7.281×；生产 snapshot 下 Go deepseek 1214 mismatch→unrated、Console 1017 匹配、Step 5 Preview 不继承。
 
 ## `init` 命令：presets / wizard / 原子写入
 
