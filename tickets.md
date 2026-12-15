@@ -316,15 +316,15 @@ Go 1.27.5 在 `~/.local/bin/go`。
 - Fixture/测试边界与红线：禁止改 `testdata/golden/fixture.yaml`、`catalog/` 四个生产 YAML、SPEC/CONTEXT/ADR；init 不引入新 golden 数字；测试只用 `t.TempDir()` + `t.Setenv("XDG_CONFIG_HOME"/"HOME"/"APPDATA")` 重定向，禁止写真实用户配置目录；如需样例只允许新增 `testdata` 下合成 workload 样例（仅示例值，不嵌真实质量分数）。
 
 **验收项：**
-- [ ] 支持 `init [--preset light|typical|heavy] [--yes] [--force] [--dir DIR]`；未知 preset/未知 flag/无 TTY 未 `--yes` 均 exit 1 且不写文件
-- [ ] presets：light = 100 daily + 8 hard；typical = 300 + 25；heavy = 800 + 60；token profile 与 `quality` 字段符合上述契约
-- [ ] wizard 最多 4 问，“每工作日任务数 × 22”换算月度计数（整数、无取整）；`--preset`/`--yes` 跳过 wizard；`--yes` 默认 typical + 有效系统时区/UTC + 09–18 + 无 peaks；EOF/取消不写盘且 exit 1
-- [ ] 系统时区为有效 IANA zone 时使用，否则 warning（stderr）并回退 `"UTC"`；active_hours 默认工作日 09–18；init 路径自带 `time/tzdata` import
-- [ ] 默认写 `os.UserConfigDir()/quotasim/workload.yaml`，`--dir` 写 `DIR/workload.yaml`（目录自动创建）；已有文件不覆盖除非 `--force`（无 --force exit 1）；原子替换（同目录临时文件 + rename，0644，失败清理且保留旧文件）
-- [ ] 生成 YAML 带注释、字段顺序稳定，写入前通过 `LoadWorkload`（schema+business）校验；非法输入/校验失败不产生/不破坏目标文件
-- [ ] 成功后 stdout 打印 `quotasim compare` 与本地质量证据默认路径提示（仓库不分发质量数据、不创建 quality.yaml）
-- [ ] 不改 `testdata/golden/fixture.yaml`、`catalog/` 生产数据、`internal/catalog`/`internal/domain`；测试用临时目录与环境变量重定向，不写真实配置目录
-- [ ] 覆盖上述行为的测试；`gofmt -l .`、`go vet ./...`、`go test -count=1 ./...` 通过
+- [x] 支持 `init [--preset light|typical|heavy] [--yes] [--force] [--dir DIR]`；未知 preset/未知 flag/无 TTY 未 `--yes` 均 exit 1 且不写文件
+- [x] presets：light = 100 daily + 8 hard；typical = 300 + 25；heavy = 800 + 60；token profile 与 `quality` 字段符合上述契约
+- [x] wizard 最多 4 问，“每工作日任务数 × 22”换算月度计数（整数、无取整）；`--preset`/`--yes` 跳过 wizard；`--yes` 默认 typical + 有效系统时区/UTC + 09–18 + 无 peaks；EOF/取消不写盘且 exit 1
+- [x] 系统时区为有效 IANA zone 时使用，否则 warning（stderr）并回退 `"UTC"`；active_hours 默认工作日 09–18；init 路径自带 `time/tzdata` import
+- [x] 默认写 `os.UserConfigDir()/quotasim/workload.yaml`，`--dir` 写 `DIR/workload.yaml`（目录自动创建）；已有文件不覆盖除非 `--force`（无 --force exit 1）；原子替换（同目录临时文件 + rename，0644，失败清理且保留旧文件）
+- [x] 生成 YAML 带注释、字段顺序稳定，写入前通过 `LoadWorkload`（schema+business）校验；非法输入/校验失败不产生/不破坏目标文件
+- [x] 成功后 stdout 打印 `quotasim compare` 与本地质量证据默认路径提示（仓库不分发质量数据、不创建 quality.yaml）
+- [x] 不改 `testdata/golden/fixture.yaml`、`catalog/` 生产数据、`internal/catalog`/`internal/domain`；测试用临时目录与环境变量重定向，不写真实配置目录
+- [x] 覆盖上述行为的测试；`gofmt -l .`、`go vet ./...`、`go test -count=1 ./...` 通过
 
 ### Verification
 
@@ -335,6 +335,8 @@ go test -count=1 ./...
 ```
 
 Go 1.27.5 在 `~/.local/bin/go`。收工 Status 按既有格式记录验证输出与独立审查结论。
+
+**Status:** done — 验证：`gofmt -l .` 无输出、`go vet ./...` 通过、`go test -count=1 ./...` 通过；独立代码审查 `reviewer-hy4-flash`：阻断/应修均为无（5 条非阻断建议记录：覆盖检查/时区 warning 去重、RenderWorkload 写死 version、原子写未 fsync、取消时读协程残留/真实 SIGINT 未测、命名/preset 维护轻项）。实现：`internal/config/workload.go`（DefaultWorkloadPath/ParsePreset/PresetWorkload/NewWorkload/WorkloadFromWizard/RenderWorkload/SaveWorkload 原子写 + time/tzdata）、`internal/cli/init.go`、`internal/cli/root.go` 注册 init；只写 workload.yaml、不写 quality.yaml。
 
 ## `compare` 命令：表格、双判定、警告、`--plan`、`--explain`
 
