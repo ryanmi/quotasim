@@ -52,6 +52,12 @@ type Setup struct {
 	ActualCostUSD   float64
 	MonthlyBurnPct  float64
 	MonthlyFit      bool
+	Fit             string
+	FitScope        string
+	WindowFit       *bool
+	LimitChecks     []LimitCheck
+	Bottleneck      *Bottleneck
+	WindowCapacity  []TaskCapacity
 	Assignment      []TaskAssignment
 }
 
@@ -122,9 +128,13 @@ type candidate struct {
 	burnPct      float64
 }
 
-// Compute calculates all three setup rows and the rule A verdict. In T03 fit
-// is evaluated only from the monthly meter (peaks are ignored), and PAYG is
-// treated as fit=yes when every task has an eligible Console offering.
+// Compute calculates all setup rows, their burn/fit diagnostics, and the
+// rule A verdict. Metered plans evaluate the 30d monthly limit always and
+// the 5h/7d window limits when workload.peaks is provided: fit is "yes" when
+// every checked limit passes with peaks, "no" (blocked) when any checked
+// limit fails, and "unknown" (monthly_only) when monthly passes without
+// peaks. PAYG is fit=yes/no_limits when feasible; a task with no eligible
+// offering yields fit=no/no_eligible and is excluded from recommendations.
 func Compute(in Input) (*Result, error) {
 	if in.Plans == nil || in.Models == nil || in.Offerings == nil || in.Quality == nil || in.Workload == nil {
 		return nil, errors.New("domain: plans, models, offerings, quality, and workload are required")
@@ -170,16 +180,31 @@ func Compute(in Input) (*Result, error) {
 		}
 	}
 
+	if in.Workload.Peaks != nil {
+		addWarning("peaks: peak-window checks use a count-only, average-priced estimate")
+	} else {
+		addWarning("peaks not provided: metered plans have fit=unknown (monthly only); window capacity is reported per task type")
+	}
+
+	offeringsByID := make(map[string]*catalog.Offering, len(in.Offerings.Offerings))
+	for i := range in.Offerings.Offerings {
+		offering := &in.Offerings.Offerings[i]
+		offeringsByID[offering.ID] = offering
+	}
+
 	for i := range in.Plans.Plans {
 		plan := &in.Plans.Plans[i]
-		setup, err := computeSetup(plan, in, modelsByID, floorIndex, multipliers, addWarning)
+		setup, err := computeSetup(plan, in, modelsByID, offeringsByID, floorIndex, multipliers, addWarning)
 		if err != nil {
 			return nil, err
 		}
 		result.Setups = append(result.Setups, setup)
 	}
 
-	result.Verdict = computeVerdict(result.Setups)
+	result.Verdict = computeVerdict(result.Setups, result.Warnings)
+	for _, warning := range result.Verdict.Warnings {
+		addWarning(warning)
+	}
 	return result, nil
 }
 
@@ -187,6 +212,7 @@ func computeSetup(
 	plan *catalog.Plan,
 	in Input,
 	modelsByID map[string]*catalog.Model,
+	offeringsByID map[string]*catalog.Offering,
 	floorIndex map[string]int,
 	multipliers map[string]float64,
 	addWarning func(string),
@@ -239,16 +265,47 @@ func computeSetup(
 		setup.Feasible = false
 		setup.NoEligible = true
 		setup.MonthlyFit = false
+		setup.Fit = FitNo
+		setup.FitScope = FitScopeNoEligible
+		if !payg {
+			applyMeteredFit(plan, &setup, in.Workload.Peaks, offeringsByID)
+			// A setup with no eligible task has no meaningful bottleneck.
+			setup.Bottleneck = nil
+		}
 		return setup, nil
 	}
 
 	setup.Feasible = true
 	if payg {
-		// PAYG has no meter and is treated as fit=yes when feasible.
+		// PAYG has no meter: feasible PAYG is fit=yes with no limits to check.
 		setup.MonthlyFit = true
-	} else {
-		setup.ActualCostUSD = plan.PriceUSDMonth
-		setup.MonthlyFit = setup.MonthlyBurnPct <= 100+compareEpsilon
+		setup.Fit = FitYes
+		setup.FitScope = FitScopeNoLimits
+		setup.WindowFit = nil
+		return setup, nil
+	}
+
+	setup.ActualCostUSD = plan.PriceUSDMonth
+	setup.MonthlyFit = setup.MonthlyBurnPct <= 100+compareEpsilon
+	applyMeteredFit(plan, &setup, in.Workload.Peaks, offeringsByID)
+
+	failed := !setup.MonthlyFit
+	for _, check := range setup.LimitChecks {
+		if check.Checked && !check.Passed {
+			failed = true
+			break
+		}
+	}
+	switch {
+	case failed:
+		setup.Fit = FitNo
+		setup.FitScope = FitScopeBlocked
+	case in.Workload.Peaks != nil:
+		setup.Fit = FitYes
+		setup.FitScope = FitScopeAllCheckedLimits
+	default:
+		setup.Fit = FitUnknown
+		setup.FitScope = FitScopeMonthlyOnly
 	}
 	return setup, nil
 }
@@ -378,22 +435,36 @@ func betterCandidate(a, b *candidate, payg bool) bool {
 	return a.offering.ID < b.offering.ID
 }
 
-func computeVerdict(setups []Setup) Verdict {
-	verdict := Verdict{Warnings: []string{}}
+func computeVerdict(setups []Setup, baseWarnings []string) Verdict {
+	verdict := Verdict{Warnings: append([]string{}, baseWarnings...)}
 
-	var bestSub *Setup
+	var bestFit, bestUnknown *Setup
 	for i := range setups {
 		s := &setups[i]
-		if !s.Feasible || !s.Metered || !s.MonthlyFit {
+		if !s.Feasible || !s.Metered {
 			continue
 		}
-		if bestSub == nil || betterSubscription(s, bestSub) {
-			bestSub = s
+		switch s.Fit {
+		case FitYes:
+			if bestFit == nil || betterSubscription(s, bestFit) {
+				bestFit = s
+			}
+		case FitUnknown:
+			if bestUnknown == nil || betterSubscription(s, bestUnknown) {
+				bestUnknown = s
+			}
 		}
 	}
-	if bestSub != nil {
-		id := bestSub.PlanID
-		cost := bestSub.ActualCostUSD
+
+	chosen := bestFit
+	if chosen == nil && bestUnknown != nil {
+		chosen = bestUnknown
+		verdict.Warnings = append(verdict.Warnings, fmt.Sprintf(
+			"no fit=yes subscription; recommending fit=unknown subscription %q", bestUnknown.PlanID))
+	}
+	if chosen != nil {
+		id := chosen.PlanID
+		cost := chosen.ActualCostUSD
 		verdict.RecommendedSubscription = &id
 		verdict.RecommendedSubscriptionCostUSD = &cost
 	}
@@ -401,10 +472,7 @@ func computeVerdict(setups []Setup) Verdict {
 	var bestOverall *Setup
 	for i := range setups {
 		s := &setups[i]
-		if !s.Feasible {
-			continue
-		}
-		if s.Metered && !s.MonthlyFit {
+		if !s.Feasible || s.Fit != FitYes {
 			continue
 		}
 		if bestOverall == nil || betterOverall(s, bestOverall) {

@@ -425,6 +425,10 @@ func TestVerdictRules(t *testing.T) {
 		QualityFloor: "standard",
 	}
 	workload := singleTaskWorkload(task)
+	workload.Peaks = &catalog.Peaks{
+		FiveHours: map[string]int{"t": 1},
+		Week:      map[string]int{"t": 1},
+	}
 	models := []catalog.Model{{ID: "m", Name: "M"}}
 	evidence := map[string][]catalog.Evidence{"m": selectedEvidence(40, "exact")}
 
@@ -551,8 +555,14 @@ func TestComputePropagatesCacheReadWarning(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Compute: %v", err)
 	}
-	if len(result.Warnings) != 1 || !strings.Contains(result.Warnings[0], "cache_read") {
-		t.Errorf("warnings = %v, want one deduplicated cache_read warning", result.Warnings)
+	if !hasWarning(result.Warnings, "cache_read") {
+		t.Errorf("warnings = %v, want a cache_read warning", result.Warnings)
+	}
+	if !hasWarning(result.Warnings, "peaks not provided") {
+		t.Errorf("warnings = %v, want a no-peaks warning", result.Warnings)
+	}
+	if !hasWarning(result.Verdict.Warnings, "cache_read") || !hasWarning(result.Verdict.Warnings, "peaks not provided") {
+		t.Errorf("verdict warnings = %v, want cache_read and no-peaks warnings", result.Verdict.Warnings)
 	}
 	assertNear(t, "list cost with null cache_read", result.Setups[0].Assignment[0].ListCostUSD, 1, 1e-12)
 }

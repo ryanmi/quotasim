@@ -213,13 +213,13 @@ Go 1.27.5 在 `~/.local/bin/go`。
 - Peak 输出标注：由 `internal/domain` 写入 `Result.Warnings`/`Verdict.Warnings`（含字符串 `count-only, average-priced estimate`；无 peaks 时含 `peaks not provided` / `fit=unknown (monthly only)` 语义 warning），CLI 渲染归 T10/T11。
 
 **验收项：**
-- [ ] 沿用 `LoadWorkload` 的 peaks 业务校验；补不可能场景（5h hard=40 且 monthly hard=25、负值、未知 task）的负向断言；不在 domain 重复实现
-- [ ] 三态 fit/FitScope/WindowFit/LimitChecks/Bottleneck 字段与上述类型一致；bottleneck ratio 保留全精度；无 peaks 时 `Fit=unknown`、`FitScope=monthly_only`，不写无条件 fit
-- [ ] WindowCapacity 按 `TaskCapacity{Task,Span,Kind,Count}` 表示有限值/∞/unmetered；limit_pct 从 plan.Meter.Limits 取（5h=20/7d=50/30d=100）；使用 T06 time-weighted list cost；混合任务使用声明 peaks，不虚构峰值频率
-- [ ] Verdict 按三态 fit 执行规则 A（fit=yes 优先、否则 fit=unknown 加 warning、否则 null；cheapest_overall 含可行 PAYG）
-- [ ] peak warnings 写入 domain Result/Verdict Warnings，含 `count-only, average-priced estimate`
-- [ ] golden #7：**新增独立 peak fixture/合成用例，不改共享 `testdata/golden/fixture.yaml`**：hard `per_month=100`、`five_hours=40`、`week=40`；Kimi monthly `55.333%`、5h `22.133%`（>20%）、week `22.133%`（<50%）→ `Fit=no`、`WindowFit=false`、`FitScope=blocked`、bottleneck 5h ratio `1.10665`；无 peaks 时 `Fit=unknown`/`monthly_only`，window capacity 5h=36、week=90、month=180
-- [ ] T03/T06 原有 golden 全部不变（`0.005484`/`0.332`/Go `15.4785%`/Plus `7.7393%`/PAYG `$9.9452`/UTC+8/`16/9`/Vancouver DST 等）；覆盖上述行为
+- [x] 沿用 `LoadWorkload` 的 peaks 业务校验；补不可能场景（5h hard=40 且 monthly hard=25、负值、未知 task）的负向断言；不在 domain 重复实现
+- [x] 三态 fit/FitScope/WindowFit/LimitChecks/Bottleneck 字段与上述类型一致；bottleneck ratio 保留全精度；无 peaks 时 `Fit=unknown`、`FitScope=monthly_only`，不写无条件 fit
+- [x] WindowCapacity 按 `TaskCapacity{Task,Span,Kind,Count}` 表示有限值/∞/unmetered；limit_pct 从 plan.Meter.Limits 取（5h=20/7d=50/30d=100）；使用 T06 time-weighted list cost；混合任务使用声明 peaks，不虚构峰值频率
+- [x] Verdict 按三态 fit 执行规则 A（fit=yes 优先、否则 fit=unknown 加 warning、否则 null；cheapest_overall 含可行 PAYG）
+- [x] peak warnings 写入 domain Result/Verdict Warnings，含 `count-only, average-priced estimate`
+- [x] golden #7：**新增独立 peak fixture/合成用例，不改共享 `testdata/golden/fixture.yaml`**：hard `per_month=100`、`five_hours=40`、`week=40`；Kimi monthly `55.333%`、5h `22.133%`（>20%）、week `22.133%`（<50%）→ `Fit=no`、`WindowFit=false`、`FitScope=blocked`、bottleneck 5h ratio `1.10665`；无 peaks 时 `Fit=unknown`/`monthly_only`，window capacity 5h=36、week=90、month=180
+- [x] T03/T06 原有 golden 全部不变（`0.005484`/`0.332`/Go `15.4785%`/Plus `7.7393%`/PAYG `$9.9452`/UTC+8/`16/9`/Vancouver DST 等）；覆盖上述行为
 
 ### Verification
 
@@ -230,6 +230,8 @@ go test -count=1 ./...
 ```
 
 Go 1.27.5 在 `~/.local/bin/go`。
+
+**Status:** done — 验证：`gofmt -l .` 无输出、`go vet ./...` 通过、`go test -count=1 ./...` 通过；独立代码审查 `reviewer-hy4-flash` 发现 1 条应修（`Compute` 文档注释过时）→ 同 worker 更新注释 → 复审通过；5 条非阻断建议记录（循环合并、applyMeteredFit 拆分、warning 文案、no_eligible WindowFit、compareEpsilon 命名）。
 
 ## 质量证据选择、分档与质量敏感性
 
