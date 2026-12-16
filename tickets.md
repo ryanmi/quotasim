@@ -365,7 +365,7 @@ Go 1.27.5 在 `~/.local/bin/go`。收工 Status 按既有格式记录验证输�
 - 表格契约：
   - 表头上方先 verdict；警告在表格之后。列顺序固定 `PLAN`、`ACTUAL $/MO`、`FIT`、`BOTTLENECK`、`ASSIGNMENT`；纯文本、无颜色、列宽稳定。
   - `ACTUAL $/MO`：金额无 `$`（10/40/9.95）；`FIT`：`Fit=yes→yes`、`Fit=no` 且 `FitScope=no_eligible→no (no eligible model)`、`Fit=no` 且 `blocked→no (blocked)`、`Fit=unknown` 且 `monthly_only→unknown (monthly only)`；无 peaks 不得显示 `yes`。
-  - `BOTTLENECK`：metered 且 `Bottleneck!=nil` 时 `<label> <pct>`，label `30d→monthly`、`7d→weekly`、`5h→5h`；PAYG/no_eligible/无 bottleneck 显示 `—`。
+  - `BOTTLENECK`：metered 且提供 peaks 时 `<label> <pct>`，label `30d→monthly`、`7d→weekly`、`5h→5h`；metered 且无 peaks（`WindowFit=nil`、`FitScope=monthly_only`）时按 SPEC §6.1 显示 `monthly only`（不写数字）；PAYG/no_eligible/无 bottleneck 显示 `—`。golden 覆盖有/无 peaks 两种显示。
   - `ASSIGNMENT`：按 workload task 顺序 `task=<Model Name>` 以 `, ` 连接；未分配 task 显示 `task=no eligible model`。
   - 行排序：先 `fit=yes`、再 `fit=unknown`、最后 `no`；同组 actual cost 升序；再 total burn 升序（metered 用 `Setup.MonthlyBurnPct`，PAYG 不参与 total burn tie-break）；再 plan id 升序。
 - Warnings 契约：表格后输出到 stdout，去重且保持稳定顺序，每行以 `Warning: ` 前缀；T10 负责渲染/覆盖：domain `Result/Verdict.Warnings`（含无 peaks `fit=unknown`、peak `count-only, average-priced estimate`、harness `score measured in X; may differ from OpenCode`、cache_read null、unrated variant mismatch）、默认 quality 文件缺失警告（列路径 + 全部 unrated）、空 evidence 警告、`--allow-unrated` 强制加入警告、`recommended_subscription=null` 回落警告、v0.1 不答项固定行（`Ollama`、annual terms、`payg overflow`、`Go Teams`、multi-source quality、`catalog-sync`）。T12 后续把陷阱/promo/training/unmetered 警告接入同一区块；T13 后续接入 stale/effective_until/expiry 与 JSON；T10 不重复实现这些检测。
