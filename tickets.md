@@ -340,20 +340,59 @@ Go 1.27.5 在 `~/.local/bin/go`。收工 Status 按既有格式记录验证输�
 
 ## `compare` 命令：表格、双判定、警告、`--plan`、`--explain`
 
-**What to build:** 端到端 `quotasim compare`：读取 workload，比较三 plan，输出紧凑表格、规则 A 双 verdict、警告、排序与解释模式。
+**What to build:** 端到端 `quotasim compare`：读取本地 workload 与本地质量证据，比较三 plan（或 `--plan` 指定一个），输出紧凑人类表格、规则 A 双 verdict、警告、排序与 `--explain` 解释模式。
 
 **Blocked by:** Catalog 快照：31 模型与 Go/Go Plus/Console PAYG offerings；本地质量证据契约与加载；时间画像与价格窗口加权；峰值场景、三态 fit、瓶颈与窗口容量；质量证据选择、分档与质量敏感性
 
-- [ ] 默认比较 Go / Go Plus / Console PAYG；`--plan go|go-plus|payg` 只保留一个
-- [ ] 输出顺序：结论在表格上方，同时打印 `Cheapest point estimate` 与 `Cheapest fitting subscription`；不隐藏 PAYG 更便宜
-- [ ] 表格列：PLAN、ACTUAL $/MO、FIT、BOTTLENECK、ASSIGNMENT；FIT 呈现 `yes|no (blocked)|unknown (monthly only)`；无 peaks 不写 `yes`
-- [ ] 推荐规则 A：`fit=yes` 中最便宜订阅；否则 `fit=unknown` 中最便宜并 warning；否则 null；`cheapest_overall` 含可行 PAYG；无任何可行 setup 时 exit 2 仍输出表格
-- [ ] 排序先 `fit=yes`、再 `fit=unknown`、最后 `no`；同组按 actual cost、total burn、plan id；PAYG 不参与 total burn tie-break
-- [ ] 警告覆盖：数据过期（>30 天）、无 peaks 导致 fit=unknown、本地 quality 文件缺失或为空、unrated/promo/training/unmetered 被排除、harness 非 OpenCode、v0.1 不答项
-- [ ] `--explain` 展开每个 task 的 list/burn/effective、price window share、selected quality evidence（来自本地 quality 文件）
-- [ ] `--quality FILE`（默认 `~/.config/quotasim/quality.yaml`）：默认文件缺失时 warning + 全部 unrated（`--allow-unrated` 可强制）；显式 `--quality` 缺失/不可读/非法 exit 1
-- [ ] `--include-free` / `--allow-training` / `--allow-unrated` 只控制可见性，不自动让 unmetered 参与 burn 排名
-- [ ] golden：对照 SPEC §6.1 sample（verdict 文案、Go/Go Plus/PAYG 行与 assignment）
+**技术选型、范围边界与 API/行为契约：**
+- 包边界：`internal/cli` 新增 `compare` 子命令与渲染（`root.go` 注册）；允许最小改动 `cmd/quotasim/main.go` 仅用于映射 CLI 退出码 0/1/2（`cli.Execute`/typed exit error，不改变其他行为）。复用 `internal/catalog`（`LoadWorkload`、`LoadQualityFile`、`LoadEmbeddedSnapshot`）、`internal/config`（`DefaultWorkloadPath`、`DefaultQualityPath`、`DefaultQuality`、`DefaultQualityBands`）、`internal/domain`。不碰 `internal/catalog` 既有校验/四个生产 YAML、`testdata/golden/fixture.yaml`、`catalog/`、SPEC/CONTEXT/ADR。不新增大依赖；表格用纯标准库手工对齐或现有等价方式（稳定列宽、无颜色、TTY 无关）。
+- 范围边界：本票只做 `compare` 人类输出（表格/verdict/warnings/explain）与数据加载；不实现 `--json`、`--catalog DIR`、`--config` 之外的 `rank` flag（`--json` 与 `--catalog DIR` 归 T13，`rank --all` 归 T11）；不实现陷阱检测/错误加固（T12 陷阱 warnings 与 promo/training/unmetered 警告归 T12；stale `verified_at` >30 天、`effective_until` 过期、“expiry not published”、`cache_read` 校验错误加固归 T13，但 T10 必须原样渲染 domain 已产生的 warning）；不嵌入/不写任何质量数据（ADR-0018）；不联网、不 `git push`。
+- CLI：`compare [--plan go|go-plus|payg] [--explain] [--include-free] [--allow-training] [--allow-unrated] [--quality FILE] [--config FILE]`（`--json`、`--catalog DIR` 留给 T13）。未知 flag/多余位置参数/cobra 错误 → stderr + exit 1；未知 `--plan` 报错并列出 `go|go-plus|payg`，exit 1。
+- 加载契约：
+  - workload：`--config FILE` 指定则读该文件，否则 `config.DefaultWorkloadPath()`；`catalog.LoadWorkload` 校验；默认路径缺失/不可读/非法 → stderr + exit 1。
+  - catalog：`catalog.LoadEmbeddedSnapshot()`（本地嵌入快照，运行时零联网）。
+  - quality：`--quality FILE` 显式指定则必须存在/可读/通过 `LoadQualityFile`（schema+business）；缺失/不可读/非法/benchmark 非 `aa-coding-agent@2.1` → stderr + exit 1。未给 `--quality` 时读 `config.DefaultQualityPath()`：文件不存在 → 在 warnings 中列默认路径 + 使用 `config.DefaultQuality()`（空 evidence + 默认 bands，全部 unrated）继续运行；文件存在但合法且 `evidence: {}` → 成功 + 空 evidence warning；零字节/缺必填字段/非法 schema/business/benchmark 不符 → exit 1。明确“为空”二义性：缺字段或零字节=非法 exit 1，合法 `evidence: {}`=空证据 warning。绝不写 quality.yaml、绝不编造分数。
+- 可见性/强制 flag 语义：
+  - compare 输出是 plan 级表格，没有 offering 列表；`--include-free` 与 `--allow-training` 按 SPEC §6 接受但仅控制 offering 可见性，在 compare 中不改变 assignment/表格行/verdict/warnings（unmetered 永不参与 burn 排名）。
+  - `--allow-unrated` 通过 additive API `domain.ComputeOptions{AllowUnrated bool; PlanIDs []string}` + `domain.ComputeWithOptions(in, opts)` 生效（`Compute(in)` 等价默认选项，T03/T06/T07/T08 golden 不变）：`AllowUnrated=true` 允许 unrated offering 进入 eligible set 并强制标记为 `QualityBand="unrated"`、`QualityScore=0`、tie-break 低于所有有分 band，产生 `--allow-unrated` 警告；promo/train_on_data/unmetered 仍不参与；unmetered 永不算 burn 排名。
+  - `--plan` 映射 `go→opencode-go`、`go-plus→opencode-go-plus`、`payg→opencode-console`，通过 `PlanIDs` 仅评估/保留该 plan，规则 A verdict 只在该子集上重算（非空 plan 列表）。
+- 输出流与退出码：stdout 输出 verdict、表格、warnings、explain；stderr 仅错误/flag 错误。退出码：0 成功（含仅 warning）；1 配置/数据错误（默认/显式 workload 缺失或非法、显式 quality 缺失/不可读/非法、未知 flag/`--plan`、benchmark 不符等）；2 无任何可行 setup（`recommended_subscription=null` 且 `cheapest_overall=null`，仍完整输出 verdict/表格/warnings）。
+- Verdict 契约（SPEC §6.1/ADR-0011）：
+  - plan 展示名固定为 `opencode-go→OpenCode Go`、`opencode-go-plus→Go Plus`、`opencode-console→Console PAYG`（与 SPEC §6.1 sample 对齐，不用 `Plan.Name` 全称）。
+  - 金额格式 `$` + 最多 2 位小数并去尾零（10→`$10`、40→`$40`、9.9452→`$9.95`）；百分比 1 位小数（15.478533→`15.5%`、1.1725→`1.2%`）。
+  - 首行固定格式：`Verdict: Cheapest point estimate: <display or none> <money>. Cheapest fitting subscription: <display or none> <money><summary>.`；`recommended_subscription` 非 null 时必带括号 summary：有 peaks 时 ` (monthly <pct>, 5h <pct>; <bottleneckLabel> is the tightest checked limit)`，无 peaks（fit=unknown）时 ` (monthly <pct>; monthly is the tightest checked limit)`。`none` 时省略括号与金额；无可行 setup 两段均为 `none`。
+  - `recommended_subscription=null` 但 `cheapest_overall` 非 null 时输出 warning 说明主推荐回落 cheapest overall；不隐藏 PAYG 更便宜的事实。规则 A/排序沿用 domain。
+- 表格契约：
+  - 表头上方先 verdict；警告在表格之后。列顺序固定 `PLAN`、`ACTUAL $/MO`、`FIT`、`BOTTLENECK`、`ASSIGNMENT`；纯文本、无颜色、列宽稳定。
+  - `ACTUAL $/MO`：金额无 `$`（10/40/9.95）；`FIT`：`Fit=yes→yes`、`Fit=no` 且 `FitScope=no_eligible→no (no eligible model)`、`Fit=no` 且 `blocked→no (blocked)`、`Fit=unknown` 且 `monthly_only→unknown (monthly only)`；无 peaks 不得显示 `yes`。
+  - `BOTTLENECK`：metered 且 `Bottleneck!=nil` 时 `<label> <pct>`，label `30d→monthly`、`7d→weekly`、`5h→5h`；PAYG/no_eligible/无 bottleneck 显示 `—`。
+  - `ASSIGNMENT`：按 workload task 顺序 `task=<Model Name>` 以 `, ` 连接；未分配 task 显示 `task=no eligible model`。
+  - 行排序：先 `fit=yes`、再 `fit=unknown`、最后 `no`；同组 actual cost 升序；再 total burn 升序（metered 用 `Setup.MonthlyBurnPct`，PAYG 不参与 total burn tie-break）；再 plan id 升序。
+- Warnings 契约：表格后输出到 stdout，去重且保持稳定顺序，每行以 `Warning: ` 前缀；T10 负责渲染/覆盖：domain `Result/Verdict.Warnings`（含无 peaks `fit=unknown`、peak `count-only, average-priced estimate`、harness `score measured in X; may differ from OpenCode`、cache_read null、unrated variant mismatch）、默认 quality 文件缺失警告（列路径 + 全部 unrated）、空 evidence 警告、`--allow-unrated` 强制加入警告、`recommended_subscription=null` 回落警告、v0.1 不答项固定行（`Ollama`、annual terms、`payg overflow`、`Go Teams`、multi-source quality、`catalog-sync`）。T12 后续把陷阱/promo/training/unmetered 警告接入同一区块；T13 后续接入 stale/effective_until/expiry 与 JSON；T10 不重复实现这些检测。
+- `--explain` 契约：在表格后（warnings 之前）展开每个 retained plan × task：`list_cost_usd`、`burn_pct`（PAYG 显示 `—`）、`effective_cost_usd`、`per_month`（来自 `TaskAssignment`）；时间信息：`timezone`、`reference_week=2026-12-14`、active hours 与对 selected offering 调用 `domain.ComputeTimeWeighting(offering, workload.TimeProfile, domain.ReferenceWeekMonday())` 得到的 `multiplier`、`share_base`、与 `price_schedule.windows` 对齐的 `share_w`；quality evidence：selected local evidence 的 band/score/harness/variant/match/source/source_url/measured_at（来自 assignment/本地文件；`--allow-unrated` 分配时标注 `unrated`，缺失字段显示 `—`，不编造分数）。
+- 测试/golden 边界：golden 使用 frozen fixture + 固定 UTC−7 + 固定 `ReferenceWeekMonday()`，通过可注入输入/loader 或 temps fixture 文件测试；可新增 CLI 输出 golden snapshot 文件（`testdata/golden/` 下合成输出），不得修改共享 `fixture.yaml`、`catalog/` 生产数据或 domain 既有 golden；如 SPEC §6.1 sample 与当前 domain 行为有数字漂移，按当前 domain 行为重算 golden，不得为凑样例改 domain/生产数据。测试使用 `t.TempDir()` + `t.Setenv("XDG_CONFIG_HOME"/"HOME"/"APPDATA")` 重定向，禁止写真实配置目录；不嵌入/不写任何真实第三方质量分数。
+
+**验收项：**
+- [ ] 默认比较 Go / Go Plus / Console PAYG；`--plan go|go-plus|payg` 仅保留对应 plan 并在该子集重算规则 A verdict；未知 plan 报错列出可用值 exit 1
+- [ ] 输出顺序：verdict 在表格上方，同时打印 `Cheapest point estimate` 与 `Cheapest fitting subscription`，不隐藏 PAYG 更便宜；plan 展示名/金额/百分比/舍入/括号 summary/null 文案符合上述契约
+- [ ] 表格列 PLAN、ACTUAL $/MO、FIT、BOTTLENECK、ASSIGNMENT；FIT 呈现 `yes|no (blocked)|no (no eligible model)|unknown (monthly only)`；无 peaks 不写 `yes`；PAYG bottleneck 显示 `—`；排序符合 fit 分组→actual→total burn（PAYG 跳过）→plan id；纯文本稳定列宽
+- [ ] 规则 A：`fit=yes` 最便宜订阅；否则 `fit=unknown` 最便宜并 warning；否则 null + 回落 warning；`cheapest_overall` 含可行 PAYG；无任何可行 setup 时两推荐字段 null、exit 2 且仍输出 verdict/表格/warnings
+- [ ] Warnings：表格后 stdout `Warning: ` 前缀、去重稳定；覆盖 domain warnings（无 peaks/fit=unknown、peak count-only、harness 非 OpenCode、cache_read null、variant mismatch）、默认 quality 缺失 path、空 evidence、`--allow-unrated`、sub 回落、v0.1 不答项；T12/T13 未实现的陷阱/stale 检测不伪造
+- [ ] `--explain` 展开 task list/burn/effective/per_month、timezone/reference week/multiplier/share_base/window share_w（来自 `ComputeTimeWeighting`）、selected local quality evidence 字段；不编造缺失字段，PAYG burn 显示 `—`
+- [ ] `--quality FILE`：默认 `config.DefaultQualityPath()` 缺失 → warning + `DefaultQuality()` 全 unrated 继续（`--allow-unrated` 可强制）；合法 `evidence:{}` → 空 evidence warning；显式 `--quality` 缺失/不可读/非法/benchmark 不符/零字节/缺字段 → exit 1；不写 quality.yaml、不嵌入第三方分数
+- [ ] `--config FILE` 覆盖 workload 路径；默认 workload 缺失/非法 → exit 1；`--include-free`/`--allow-training` 在 compare 中不改变 assignment/表格/verdict/warnings；`--allow-unrated` 强制 unrated 加入并标记，promo/train/unmetered 不参与、unmetered 永不 burn 排名
+- [ ] stdout/stderr 分流与退出码 0/1/2 可用（含 `cmd/quotasim/main.go` 最小退出码映射）；golden 对照 SPEC §6.1 sample（verdict 文案、Go/Go Plus/PAYG 行与 assignment，frozen fixture 固定 UTC−7）
+- [ ] 不改 `testdata/golden/fixture.yaml`、`catalog/` 生产数据、domain 既有 golden、上游文档；测试用临时目录/环境变量重定向；覆盖上述行为；`gofmt -l .`、`go vet ./...`、`go test -count=1 ./...` 通过
+
+### Verification
+
+```bash
+gofmt -l .        # 必须无输出
+go vet ./...
+go test -count=1 ./...
+```
+
+Go 1.27.5 在 `~/.local/bin/go`。收工 Status 按既有格式记录验证输出与独立审查结论。
 
 ## `rank` 命令：合格排序、`--all`、过滤器、next excluded
 
