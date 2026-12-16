@@ -38,6 +38,7 @@ func NewRootCmd() *cobra.Command {
 		},
 	}
 	cmd.AddCommand(newInitCmd())
+	cmd.AddCommand(newCompareCmd(defaultCompareDeps()))
 	return cmd
 }
 

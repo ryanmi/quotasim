@@ -373,16 +373,16 @@ Go 1.27.5 在 `~/.local/bin/go`。收工 Status 按既有格式记录验证输�
 - 测试/golden 边界：golden 使用 frozen fixture + 固定 UTC−7 + 固定 `ReferenceWeekMonday()`，通过可注入输入/loader 或 temps fixture 文件测试；可新增 CLI 输出 golden snapshot 文件（`testdata/golden/` 下合成输出），不得修改共享 `fixture.yaml`、`catalog/` 生产数据或 domain 既有 golden；如 SPEC §6.1 sample 与当前 domain 行为有数字漂移，按当前 domain 行为重算 golden，不得为凑样例改 domain/生产数据。测试使用 `t.TempDir()` + `t.Setenv("XDG_CONFIG_HOME"/"HOME"/"APPDATA")` 重定向，禁止写真实配置目录；不嵌入/不写任何真实第三方质量分数。
 
 **验收项：**
-- [ ] 默认比较 Go / Go Plus / Console PAYG；`--plan go|go-plus|payg` 仅保留对应 plan 并在该子集重算规则 A verdict；未知 plan 报错列出可用值 exit 1
-- [ ] 输出顺序：verdict 在表格上方，同时打印 `Cheapest point estimate` 与 `Cheapest fitting subscription`，不隐藏 PAYG 更便宜；plan 展示名/金额/百分比/舍入/括号 summary/null 文案符合上述契约
-- [ ] 表格列 PLAN、ACTUAL $/MO、FIT、BOTTLENECK、ASSIGNMENT；FIT 呈现 `yes|no (blocked)|no (no eligible model)|unknown (monthly only)`；无 peaks 不写 `yes`；PAYG bottleneck 显示 `—`；排序符合 fit 分组→actual→total burn（PAYG 跳过）→plan id；纯文本稳定列宽
-- [ ] 规则 A：`fit=yes` 最便宜订阅；否则 `fit=unknown` 最便宜并 warning；否则 null + 回落 warning；`cheapest_overall` 含可行 PAYG；无任何可行 setup 时两推荐字段 null、exit 2 且仍输出 verdict/表格/warnings
-- [ ] Warnings：表格后 stdout `Warning: ` 前缀、去重稳定；覆盖 domain warnings（无 peaks/fit=unknown、peak count-only、harness 非 OpenCode、cache_read null、variant mismatch）、默认 quality 缺失 path、空 evidence、`--allow-unrated`、sub 回落、v0.1 不答项；T12/T13 未实现的陷阱/stale 检测不伪造
-- [ ] `--explain` 展开 task list/burn/effective/per_month、timezone/reference week/multiplier/share_base/window share_w（来自 `ComputeTimeWeighting`）、selected local quality evidence 字段；不编造缺失字段，PAYG burn 显示 `—`
-- [ ] `--quality FILE`：默认 `config.DefaultQualityPath()` 缺失 → warning + `DefaultQuality()` 全 unrated 继续（`--allow-unrated` 可强制）；合法 `evidence:{}` → 空 evidence warning；显式 `--quality` 缺失/不可读/非法/benchmark 不符/零字节/缺字段 → exit 1；不写 quality.yaml、不嵌入第三方分数
-- [ ] `--config FILE` 覆盖 workload 路径；默认 workload 缺失/非法 → exit 1；`--include-free`/`--allow-training` 在 compare 中不改变 assignment/表格/verdict/warnings；`--allow-unrated` 强制 unrated 加入并标记，promo/train/unmetered 不参与、unmetered 永不 burn 排名
-- [ ] stdout/stderr 分流与退出码 0/1/2 可用（含 `cmd/quotasim/main.go` 最小退出码映射）；golden 对照 SPEC §6.1 sample（verdict 文案、Go/Go Plus/PAYG 行与 assignment，frozen fixture 固定 UTC−7）
-- [ ] 不改 `testdata/golden/fixture.yaml`、`catalog/` 生产数据、domain 既有 golden、上游文档；测试用临时目录/环境变量重定向；覆盖上述行为；`gofmt -l .`、`go vet ./...`、`go test -count=1 ./...` 通过
+- [x] 默认比较 Go / Go Plus / Console PAYG；`--plan go|go-plus|payg` 仅保留对应 plan 并在该子集重算规则 A verdict；未知 plan 报错列出可用值 exit 1
+- [x] 输出顺序：verdict 在表格上方，同时打印 `Cheapest point estimate` 与 `Cheapest fitting subscription`，不隐藏 PAYG 更便宜；plan 展示名/金额/百分比/舍入/括号 summary/null 文案符合上述契约
+- [x] 表格列 PLAN、ACTUAL $/MO、FIT、BOTTLENECK、ASSIGNMENT；FIT 呈现 `yes|no (blocked)|no (no eligible model)|unknown (monthly only)`；无 peaks 不写 `yes`；PAYG bottleneck 显示 `—`；排序符合 fit 分组→actual→total burn（PAYG 跳过）→plan id；纯文本稳定列宽
+- [x] 规则 A：`fit=yes` 最便宜订阅；否则 `fit=unknown` 最便宜并 warning；否则 null + 回落 warning；`cheapest_overall` 含可行 PAYG；无任何可行 setup 时两推荐字段 null、exit 2 且仍输出 verdict/表格/warnings
+- [x] Warnings：表格后 stdout `Warning: ` 前缀、去重稳定；覆盖 domain warnings（无 peaks/fit=unknown、peak count-only、harness 非 OpenCode、cache_read null、variant mismatch）、默认 quality 缺失 path、空 evidence、`--allow-unrated`、sub 回落、v0.1 不答项；T12/T13 未实现的陷阱/stale 检测不伪造
+- [x] `--explain` 展开 task list/burn/effective/per_month、timezone/reference week/multiplier/share_base/window share_w（来自 `ComputeTimeWeighting`）、selected local quality evidence 字段；不编造缺失字段，PAYG burn 显示 `—`
+- [x] `--quality FILE`：默认 `config.DefaultQualityPath()` 缺失 → warning + `DefaultQuality()` 全 unrated 继续（`--allow-unrated` 可强制）；合法 `evidence:{}` → 空 evidence warning；显式 `--quality` 缺失/不可读/非法/benchmark 不符/零字节/缺字段 → exit 1；不写 quality.yaml、不嵌入第三方分数
+- [x] `--config FILE` 覆盖 workload 路径；默认 workload 缺失/非法 → exit 1；`--include-free`/`--allow-training` 在 compare 中不改变 assignment/表格/verdict/warnings；`--allow-unrated` 强制 unrated 加入并标记，promo/train/unmetered 不参与、unmetered 永不 burn 排名
+- [x] stdout/stderr 分流与退出码 0/1/2 可用（含 `cmd/quotasim/main.go` 最小退出码映射）；golden 对照 SPEC §6.1 sample（verdict 文案、Go/Go Plus/PAYG 行与 assignment，frozen fixture 固定 UTC−7）
+- [x] 不改 `testdata/golden/fixture.yaml`、`catalog/` 生产数据、domain 既有 golden、上游文档；测试用临时目录/环境变量重定向；覆盖上述行为；`gofmt -l .`、`go vet ./...`、`go test -count=1 ./...` 通过
 
 ### Verification
 
@@ -393,6 +393,8 @@ go test -count=1 ./...
 ```
 
 Go 1.27.5 在 `~/.local/bin/go`。收工 Status 按既有格式记录验证输出与独立审查结论。
+
+**Status:** done — 验证：`gofmt -l .` 无输出、`go vet ./...` 通过、`go test -count=1 ./...` 通过；独立代码审查 `reviewer-hy4-flash`：阻断/应修均为无（5 条非阻断建议记录：`floatEqual` 与 domain 重复、`runCompare` 偏长可拆分、`formatAmount`/`formatFloat` 的 `-0` 分支不可达、`verdictCost` nil 回落静默返回 0、`verdictSummary` 缺 5h limit 时默认 0）。实现：`internal/cli/compare.go`（compare/加载/verdict/表格/warnings/explain/退出码）、`internal/cli/compare_test.go`、`cmd/quotasim/main.go`（`ExitError` 0/1/2 映射）、`internal/domain/engine.go`/`quality.go`（additive `ComputeOptions{AllowUnrated,PlanIDs}` + `ComputeWithOptions`/强制 unrated 标记）、`testdata/golden/compare_{default,plan_go,no_peaks}.txt`、`root.go` 注册 compare。
 
 ## `rank` 命令：合格排序、`--all`、过滤器、next excluded
 

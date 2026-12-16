@@ -209,6 +209,17 @@ func evaluateOfferingQuality(
 	return info
 }
 
+// forceUnratedQuality marks an offering admitted only via AllowUnrated. Its
+// band is "unrated", its score is forced to 0, and its bandIdx sits below every
+// scored band so it loses quality tie-breaks.
+func forceUnratedQuality(quality offeringQuality, bandCount int) offeringQuality {
+	quality.bandID = "unrated"
+	quality.bandIdx = bandCount
+	quality.score = 0
+	quality.bandMatched = true
+	return quality
+}
+
 // classifyOffering applies the fixed exclusion priority:
 // promo > training > unmetered > unrated > below_floor.
 func classifyOffering(offering *catalog.Offering, payg bool, quality offeringQuality, floorIdx int) (status, reason string) {

@@ -25,6 +25,19 @@ type Input struct {
 	Workload  *catalog.Workload
 }
 
+// ComputeOptions configures optional behavior for ComputeWithOptions. The zero
+// value preserves the default Compute behavior and golden results.
+type ComputeOptions struct {
+	// AllowUnrated lets unrated offerings enter the eligible set for tasks.
+	// Such assignments are marked QualityBand="unrated" and QualityScore=0 and
+	// lose quality tie-breaks to every scored band. Promo, train_on_data, and
+	// unmetered offerings remain excluded.
+	AllowUnrated bool
+	// PlanIDs, when non-empty, restricts evaluation to the listed plan ids and
+	// recomputes the rule A verdict on that subset.
+	PlanIDs []string
+}
+
 // Result is the monthly cost, burn, assignment, and verdict for all plans.
 type Result struct {
 	Setups      []Setup
@@ -147,8 +160,25 @@ type candidateEval struct {
 // with no eligible offering yields fit=no/no_eligible and is excluded from
 // recommendations.
 func Compute(in Input) (*Result, error) {
+	return ComputeWithOptions(in, ComputeOptions{})
+}
+
+// ComputeWithOptions is Compute with optional unrated-offering support and
+// plan filtering. With the zero ComputeOptions it is identical to Compute.
+func ComputeWithOptions(in Input, opts ComputeOptions) (*Result, error) {
 	if in.Plans == nil || in.Models == nil || in.Offerings == nil || in.Quality == nil || in.Workload == nil {
 		return nil, errors.New("domain: plans, models, offerings, quality, and workload are required")
+	}
+
+	var planFilter map[string]bool
+	if len(opts.PlanIDs) > 0 {
+		planFilter = make(map[string]bool, len(opts.PlanIDs))
+		for _, id := range opts.PlanIDs {
+			planFilter[id] = true
+		}
+	}
+	planSelected := func(planID string) bool {
+		return planFilter == nil || planFilter[planID]
 	}
 
 	modelsByID := make(map[string]*catalog.Model, len(in.Models.Models))
@@ -175,6 +205,9 @@ func Compute(in Input) (*Result, error) {
 	multipliers := make(map[string]float64, len(in.Offerings.Offerings))
 	for i := range in.Offerings.Offerings {
 		offering := &in.Offerings.Offerings[i]
+		if !planSelected(offering.Plan) {
+			continue
+		}
 		_, _, multiplier, err := projection.priceShares(offering.PriceSchedule.Windows)
 		if err != nil {
 			return nil, fmt.Errorf("offering %q: %w", offering.ID, err)
@@ -201,6 +234,9 @@ func Compute(in Input) (*Result, error) {
 	} else {
 		addWarning("peaks not provided: metered plans have fit=unknown (monthly only); window capacity is reported per task type")
 	}
+	if opts.AllowUnrated {
+		addWarning("--allow-unrated: unrated offerings are allowed into assignments and marked unrated with score 0")
+	}
 
 	offeringsByID := make(map[string]*catalog.Offering, len(in.Offerings.Offerings))
 	for i := range in.Offerings.Offerings {
@@ -211,6 +247,9 @@ func Compute(in Input) (*Result, error) {
 	qualityByOffering := make(map[string]offeringQuality, len(in.Offerings.Offerings))
 	for i := range in.Offerings.Offerings {
 		offering := &in.Offerings.Offerings[i]
+		if !planSelected(offering.Plan) {
+			continue
+		}
 		model, ok := modelsByID[offering.Model]
 		if !ok {
 			return nil, fmt.Errorf("offering %q: unknown model %q", offering.ID, offering.Model)
@@ -218,10 +257,15 @@ func Compute(in Input) (*Result, error) {
 		qualityByOffering[offering.ID] = evaluateOfferingQuality(offering, model.ID, in.Quality, addWarning)
 	}
 
+	bandCount := len(in.Quality.Bands)
 	for i := range in.Plans.Plans {
 		plan := &in.Plans.Plans[i]
+		if !planSelected(plan.ID) {
+			continue
+		}
 		setup, err := computeSetup(
-			plan, in, modelsByID, offeringsByID, floorIndex, multipliers, qualityByOffering, addWarning, result)
+			plan, in, modelsByID, offeringsByID, floorIndex, multipliers, qualityByOffering,
+			opts, bandCount, addWarning, result)
 		if err != nil {
 			return nil, err
 		}
@@ -247,6 +291,8 @@ func computeSetup(
 	floorIndex map[string]int,
 	multipliers map[string]float64,
 	qualityByOffering map[string]offeringQuality,
+	opts ComputeOptions,
+	bandCount int,
 	addWarning func(string),
 	result *Result,
 ) (Setup, error) {
@@ -261,7 +307,8 @@ func computeSetup(
 
 	for _, task := range in.Workload.Tasks {
 		evals, winner, err := evaluatePlanTask(
-			plan, payg, task, in, modelsByID, floorIndex, multipliers, qualityByOffering, addWarning)
+			plan, payg, task, in, modelsByID, floorIndex, multipliers, qualityByOffering,
+			opts, bandCount, addWarning)
 		if err != nil {
 			return Setup{}, err
 		}
@@ -365,6 +412,8 @@ func evaluatePlanTask(
 	floorIndex map[string]int,
 	multipliers map[string]float64,
 	qualityByOffering map[string]offeringQuality,
+	opts ComputeOptions,
+	bandCount int,
 	addWarning func(string),
 ) ([]candidateEval, *candidateEval, error) {
 	floorIdx := floorIndex[task.QualityFloor]
@@ -381,6 +430,11 @@ func evaluatePlanTask(
 		}
 		quality := qualityByOffering[offering.ID]
 		status, reason := classifyOffering(offering, payg, quality, floorIdx)
+		if status == StatusUnrated && opts.AllowUnrated {
+			status = StatusEligible
+			reason = ""
+			quality = forceUnratedQuality(quality, bandCount)
+		}
 		listCost, warnings := listCostWithMultiplier(*offering, task, multipliers[offering.ID])
 		for _, warning := range warnings {
 			addWarning(warning)

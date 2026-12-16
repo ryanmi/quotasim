@@ -1,0 +1,15 @@
+Verdict: Cheapest point estimate: OpenCode Go $10. Cheapest fitting subscription: OpenCode Go $10 (monthly 15.5%, 5h 1.2%; monthly is the tightest checked limit).
+
+PLAN         ACTUAL $/MO  FIT  BOTTLENECK     ASSIGNMENT
+OpenCode Go  10           yes  monthly 15.5%  daily=DeepSeek V4.1 Flash, hard=Kimi K3.1 Pro
+
+Warning: peaks: peak-window checks use a count-only, average-priced estimate
+Warning: score measured in deepseek-harness; may differ from OpenCode
+Warning: score measured in kimi-code-cli; may differ from OpenCode
+Warning: score measured in synthetic-harness; may differ from OpenCode
+Warning: Ollama is not answered in v0.1 (deferred to v0.2)
+Warning: annual terms are not answered in v0.1 (deferred to v0.2)
+Warning: payg overflow is not answered in v0.1 (deferred to v0.2)
+Warning: Go Teams is not answered in v0.1 (deferred to v0.2)
+Warning: multi-source quality is not answered in v0.1 (deferred to v0.2)
+Warning: catalog-sync is not answered in v0.1 (deferred to v0.2)

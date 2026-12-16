@@ -1,0 +1,18 @@
+Verdict: Cheapest point estimate: Console PAYG $9.95. Cheapest fitting subscription: OpenCode Go $10 (monthly 15.5%; monthly is the tightest checked limit).
+
+PLAN          ACTUAL $/MO  FIT                     BOTTLENECK    ASSIGNMENT
+Console PAYG  9.95         yes                     —             daily=DeepSeek V4.1 Flash, hard=Kimi K3.1 Pro
+OpenCode Go   10           unknown (monthly only)  monthly only  daily=DeepSeek V4.1 Flash, hard=Kimi K3.1 Pro
+Go Plus       40           unknown (monthly only)  monthly only  daily=DeepSeek V4.1 Flash, hard=Kimi K3.1 Pro
+
+Warning: peaks not provided: metered plans have fit=unknown (monthly only); window capacity is reported per task type
+Warning: score measured in deepseek-harness; may differ from OpenCode
+Warning: score measured in kimi-code-cli; may differ from OpenCode
+Warning: score measured in synthetic-harness; may differ from OpenCode
+Warning: no fit=yes subscription; recommending fit=unknown subscription "opencode-go"
+Warning: Ollama is not answered in v0.1 (deferred to v0.2)
+Warning: annual terms are not answered in v0.1 (deferred to v0.2)
+Warning: payg overflow is not answered in v0.1 (deferred to v0.2)
+Warning: Go Teams is not answered in v0.1 (deferred to v0.2)
+Warning: multi-source quality is not answered in v0.1 (deferred to v0.2)
+Warning: catalog-sync is not answered in v0.1 (deferred to v0.2)
