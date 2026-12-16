@@ -1,0 +1,67 @@
+# Release checklist — quotasim v0.1.0
+
+This checklist documents how a v0.1.0 release is prepared and published.
+Preparing this checklist does not execute any release action: no tag,
+push, GitHub release, or artifact upload was performed with it.
+Do not put tokens or secrets in this file or in the commands below.
+
+## Pre-release checks (local)
+
+- [ ] Working tree is clean (`git status --porcelain` shows nothing).
+- [ ] Go 1.27.5 is the toolchain in use (`go version`); `go.mod` pins it.
+- [ ] `gofmt -l .` produces no output.
+- [ ] `go vet ./...` passes.
+- [ ] `go test -count=1 ./...` passes (includes schema/embed and golden tests).
+- [ ] `go run ./cmd/quotasim --help` shows the v0.1 scope, the six
+      not-answered items, and the local `quality.yaml` note.
+- [ ] `README.md` (both language sections), `NOTICE`, and `--help` agree:
+      the repository distributes no third-party quality data, and users
+      supply their own local `quality.yaml`.
+- [ ] Version to release is `v0.1.0`.
+
+If `goreleaser` is available locally (owner-verified install; see
+"Owner decisions" below):
+
+- [ ] `goreleaser check` passes.
+- [ ] `goreleaser release --snapshot --clean` completes with no external
+      side effects.
+- [ ] `dist/` contains archives for the five targets
+      (darwin/amd64, darwin/arm64, linux/amd64, linux/arm64, windows/amd64)
+      plus `checksums.txt`.
+- [ ] Each archive contains `README.md`, `LICENSE`, and `NOTICE`
+      (and no quality data).
+- [ ] `dist/` and binaries are deleted afterwards and never committed
+      (`.gitignore` covers `/dist/`, `/quotasim`, `*.exe`).
+
+## Owner-approved actions (not performed by this ticket)
+
+Each of the following requires explicit owner approval before execution:
+
+1. `git tag v0.1.0`
+2. `git push`
+3. `git push --tags`
+4. `gh release create v0.1.0` uploading the `dist/` archives and
+   `checksums.txt` (the GoReleaser release is a draft by configuration).
+   By default, nothing is published to a package registry.
+5. Post-release verification: download the published artifacts from the
+   release page, verify them against `checksums.txt`, and smoke-test
+   one binary (build-free: run `--help`, then the README quickstart).
+
+## Owner decision items
+
+- **goreleaser**: not installed in the current environment; installation,
+  a fixed version, and any network use require separate owner approval.
+  Until then, `goreleaser check` / snapshot runs are unverified locally
+  (owner to verify).
+- **30-second GIF**: not provided; non-blocking for v0.1.0. If provided
+  later, add the link to `README.md` (do not commit large binaries
+  without approval).
+- **GitHub remote / CI**: the repository currently has no remote, so
+  `.github/workflows/ci.yml` has not run on GitHub. Owner to observe the
+  first real CI run after pushing.
+- **LICENSE copyright holder**: `[yyyy] [name of copyright owner]` in
+  `LICENSE` (and `NOTICE`) is left unchanged; owner to fill in before
+  or at release.
+- **NOTICE dependency inventory**: whether `NOTICE` should list
+  per-dependency license texts is an owner decision. By default it
+  points to `go.mod` / `go.sum` and each dependency's own license.

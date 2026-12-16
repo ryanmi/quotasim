@@ -1,0 +1,31 @@
+quotasim
+
+Copyright [yyyy] [name of copyright owner]
+
+This product includes software licensed under the Apache License,
+Version 2.0. See the LICENSE file in this repository for the full
+license text. The copyright holder name above is intentionally left
+as the placeholder from LICENSE and is to be decided by the owner
+before release; no copyright holder is asserted here.
+
+Third-party quality data
+
+This repository does not ship, embed, or redistribute any third-party
+benchmark quality scores, including Artificial Analysis Coding Agent
+Index v2.1 (benchmark contract aa-coding-agent@2.1).
+
+Quality evidence is supplied by the user in a local quality.yaml
+file (default ~/.config/quotasim/quality.yaml, or --quality FILE).
+Users are responsible for verifying the provenance of their local
+quality data and for complying with the terms of its source.
+See ADR-0018 (docs/adr/0018-local-quality-evidence.md).
+
+Test fixtures in this repository contain synthetic/example values
+only. No real third-party quality scores are included.
+
+Third-party Go dependencies
+
+Dependencies are listed in go.mod and go.sum, and each dependency
+remains under its own license. This file does not reproduce or
+paraphrase third-party license texts. Whether a per-dependency
+license inventory is needed is an owner decision before release.

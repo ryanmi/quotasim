@@ -23,6 +23,14 @@ Not answered in v0.1 (deferred to v0.2):
   - Go Teams / seats (Go Teams 席位)
   - Multi-source quality (多源质量; BenchLM, vendor/user evidence)
   - catalog-sync / live drift updates
+
+Quality evidence:
+  - This repository does not distribute third-party quality data and
+    does not ship any quality scores.
+  - Supply your own local quality.yaml (default
+    ~/.config/quotasim/quality.yaml or --quality FILE).
+  - If it is missing, all models are unrated with a warning;
+    use --allow-unrated to include unrated models.
 `
 
 // NewRootCmd builds the root cobra command for quotasim.
