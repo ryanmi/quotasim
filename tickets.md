@@ -398,7 +398,7 @@ Go 1.27.5 在 `~/.local/bin/go`。收工 Status 按既有格式记录验证输�
 
 ## `rank` 命令：合格排序、`--all`、过滤器、next excluded
 
-**What to build:** 端到端 `quotasim rank --task <name>`：按任务质量门槛排 eligible 模型，`--all` 展示全部与状态，并列出每个 task × plan 最便宜 excluded 候选及原因；支持 `--plan` 子集、可见性/强制 flags、`--quality FILE`、`--config FILE`。
+**What to build:** 端到端 `quotasim rank --task <name>`：按任务质量门槛排 eligible 模型，`--all` 展示全部与状态，并列出当前 task 每个 plan 的全部 excluded 候选及原因；支持 `--plan` 子集、可见性/强制 flags、`--quality FILE`、`--config FILE`。
 
 **Blocked by:** Catalog 快照：31 模型与 Go/Go Plus/Console PAYG offerings；本地质量证据契约与加载；质量证据选择、分档与质量敏感性；`compare` 命令：表格、双判定、警告、`--plan`、`--explain`（复用/抽取其 CLI helpers 与退出码模式）
 
@@ -437,17 +437,17 @@ Go 1.27.5 在 `~/.local/bin/go`。收工 Status 按既有格式记录验证输�
 - 测试/golden 边界：测试注入仿 `compareDeps` 的 `rankDeps`（`loadSnapshot`/`loadWorkload`/`loadQuality`/`defaultWorkloadPath`/`defaultQualityPath`）并用 cobra `SetOut`/`SetErr` 重定向 stdout/stderr；golden 使用 frozen fixture + 固定 UTC−7 + 固定 `domain.ReferenceWeekMonday()`；允许新增 `testdata/golden/rank_*.txt` 合成输出 golden（含默认 hard、`--plan` 子集、`--all`/可见性 flag、敏感性与 warnings）。不得修改共享 `testdata/golden/fixture.yaml`、`catalog/` 生产数据、domain 既有 golden、上游文档；若 SPEC §6.2 sample 与当前 domain/fixture 有数字/名称漂移（已知：fixture 模型名为 `MiniMax-M3` 而 sample 写 `MiniMax M3`；sample 的 list `0.0456`/`0.188` 与 burn/ratio 以 domain 实测为准），按当前 domain 行为重算合成 golden 并在票面/golden 中记录，不得为凑样例改 domain/生产数据。golden #5/#8 的 `--all` promo/train_on_data/unmetered 状态若共享 fixture 无对应 offering，允许在测试内用合成 in-memory/temp fixture 覆盖（不写共享 fixture、不嵌真实质量分）。测试使用 `t.TempDir()` + `t.Setenv("XDG_CONFIG_HOME"/"HOME"/"APPDATA")` 重定向，禁止写真实配置目录；不嵌入/不写任何真实第三方质量分数。
 
 **验收项：**
-- [ ] `rank --task <name>` 必填且值域为 workload tasks，大小写精确；缺失/未知 task 报错（列出可用值）stderr + exit 1；未知 flag/多余位置参数/cobra 错误 stderr `Error: ` + exit 1
-- [ ] `--plan go|go-plus|payg` 复用映射（go→opencode-go、go-plus→opencode-go-plus、payg→opencode-console），未知值报错列出可用值 exit 1；仅保留该 plan 的 RankRows 与 Sensitivity
-- [ ] 默认仅显示 eligible 行，顺序完全沿用 domain `RankRows`（effective cost→burn→list cost→模型名→plan id→offering id，epsilon）；表头 `TASK <task> — quality floor: <floor> (AA Coding Agent Index 2.1)`；列 `MODEL PLAN LIST $/TASK BURN/TASK EFFECTIVE $/TASK QUALITY (harness)`；PLAN 显示 Go/Go Plus/Console PAYG；数量/百分比/PAYG `—`/QUALITY 格式符合契约
-- [ ] `--all` 显示 `RankRowsAll` 全部状态行并追加末尾 `STATUS` 列（eligible 显示 `—`，excluded 字面 `unrated|promo|train_on_data|unmetered|below_floor`，单一状态由 domain 决定，不重排/不重分类）
-- [ ] `--include-free` 仅增加 StatusPromo/StatusUnmetered 可见行、`--allow-training` 仅增加 StatusTrainOnData 可见行（仅影响表格可见行与 STATUS 列，不改变 ComputeOptions/eligible/排序/敏感性/burn，unmetered 永不 burn 排名）；`--allow-unrated` 经 `ComputeOptions.AllowUnrated` 强制加入并标记 unrated/score 0、tie-break 最低、产生 warning，promo/train/unmetered 仍排除
-- [ ] `--quality FILE`：默认 `config.DefaultQualityPath()` 缺失 → warning（列路径）+`DefaultQuality()` 全 unrated 继续（`--allow-unrated` 可强制）；合法 `evidence:{}` → 空 evidence warning；显式 `--quality` 缺失/不可读/非法/benchmark 不符/零字节/缺字段 → exit 1；不写 quality.yaml、不嵌入第三方分数
-- [ ] `--config FILE` 覆盖 workload 路径；默认/显式 workload 缺失或非法 → stderr + exit 1；stdout/stderr 分流；退出码仅 0/1（无 exit 2），`cmd/quotasim/main.go` 无需改动
-- [ ] 表后按 plan 顺序为当前 task 输出 `Sensitivity.Excluded` 全部候选行（保持 domain 顺序、不筛选/不重排）：`[PLAN] Next excluded: ...`（unrated）、`[PLAN] Below floor: ... requires <floor>.`、Promo/Training/Unmetered 前缀；金额/burn/ratio（1 位小数）/cost basis/sentinel 省略与 "selected model costs X× as much" 文案符合契约，不写 cheaper；below_floor 的 `<band>` 取自同 task/plan/offering 的 `RankRow.QualityBand`（空→unrated）
-- [ ] warnings 表格/敏感性行后 stdout `Warning: ` 前缀、去重稳定；覆盖 domain warnings（含 fixture peaks 与 harness 警告）、默认 quality 缺失、空 evidence、`--allow-unrated`、v0.1 不答项；T12/T13 未实现的 trap/stale/expiry 检测不伪造
-- [ ] goldens #5/#8：按 frozen fixture+固定 UTC−7+ReferenceWeekMonday 输出全部 excluded 行；断言其中包含 GLM-5.3 below floor（standard、5.9×）与 MiniMax M3 unrated（0.076% burn、7.3×）行（其余 excluded 行按 domain 顺序确定性输出），不静默筛掉任何 reason；允许新增 `testdata/golden/rank_*.txt`；不改共享 `fixture.yaml`、`catalog/` 生产数据、domain 既有 golden、上游文档；如 SPEC §6.2 sample 有漂移按 domain 实测重算 golden 并记录
-- [ ] 测试覆盖默认/--plan/--all/可见性 flags/--allow-unrated/--quality 各分支/--config/未知 task/plan/flag、STATUS 各状态（含合成 promo/train_on_data/unmetered 用例）、敏感性各 reason/无 selected/sentinel、warnings/paths/exit codes/streams、T10 golden 与行为在 helper 抽取后不变；用 `t.TempDir()` + `t.Setenv` 重定向不写真实配置；`gofmt -l .`、`go vet ./...`、`go test -count=1 ./...` 通过
+- [x] `rank --task <name>` 必填且值域为 workload tasks，大小写精确；缺失/未知 task 报错（列出可用值）stderr + exit 1；未知 flag/多余位置参数/cobra 错误 stderr `Error: ` + exit 1
+- [x] `--plan go|go-plus|payg` 复用映射（go→opencode-go、go-plus→opencode-go-plus、payg→opencode-console），未知值报错列出可用值 exit 1；仅保留该 plan 的 RankRows 与 Sensitivity
+- [x] 默认仅显示 eligible 行，顺序完全沿用 domain `RankRows`（effective cost→burn→list cost→模型名→plan id→offering id，epsilon）；表头 `TASK <task> — quality floor: <floor> (AA Coding Agent Index 2.1)`；列 `MODEL PLAN LIST $/TASK BURN/TASK EFFECTIVE $/TASK QUALITY (harness)`；PLAN 显示 Go/Go Plus/Console PAYG；数量/百分比/PAYG `—`/QUALITY 格式符合契约
+- [x] `--all` 显示 `RankRowsAll` 全部状态行并追加末尾 `STATUS` 列（eligible 显示 `—`，excluded 字面 `unrated|promo|train_on_data|unmetered|below_floor`，单一状态由 domain 决定，不重排/不重分类）
+- [x] `--include-free` 仅增加 StatusPromo/StatusUnmetered 可见行、`--allow-training` 仅增加 StatusTrainOnData 可见行（仅影响表格可见行与 STATUS 列，不改变 ComputeOptions/eligible/排序/敏感性/burn，unmetered 永不 burn 排名）；`--allow-unrated` 经 `ComputeOptions.AllowUnrated` 强制加入并标记 unrated/score 0、tie-break 最低、产生 warning，promo/train/unmetered 仍排除
+- [x] `--quality FILE`：默认 `config.DefaultQualityPath()` 缺失 → warning（列路径）+`DefaultQuality()` 全 unrated 继续（`--allow-unrated` 可强制）；合法 `evidence:{}` → 空 evidence warning；显式 `--quality` 缺失/不可读/非法/benchmark 不符/零字节/缺字段 → exit 1；不写 quality.yaml、不嵌入第三方分数
+- [x] `--config FILE` 覆盖 workload 路径；默认/显式 workload 缺失或非法 → stderr + exit 1；stdout/stderr 分流；退出码仅 0/1（无 exit 2），`cmd/quotasim/main.go` 无需改动
+- [x] 表后按 plan 顺序为当前 task 输出 `Sensitivity.Excluded` 全部候选行（保持 domain 顺序、不筛选/不重排）：`[PLAN] Next excluded: ...`（unrated）、`[PLAN] Below floor: ... requires <floor>.`、Promo/Training/Unmetered 前缀；金额/burn/ratio（1 位小数）/cost basis/sentinel 省略与 "selected model costs X× as much" 文案符合契约，不写 cheaper；below_floor 的 `<band>` 取自同 task/plan/offering 的 `RankRow.QualityBand`（空→unrated）
+- [x] warnings 表格/敏感性行后 stdout `Warning: ` 前缀、去重稳定；覆盖 domain warnings（含 fixture peaks 与 harness 警告）、默认 quality 缺失、空 evidence、`--allow-unrated`、v0.1 不答项；T12/T13 未实现的 trap/stale/expiry 检测不伪造
+- [x] goldens #5/#8：按 frozen fixture+固定 UTC−7+ReferenceWeekMonday 输出全部 excluded 行；断言其中包含 GLM-5.3 below floor（standard、5.9×）与 MiniMax M3 unrated（0.076% burn、7.3×）行（其余 excluded 行按 domain 顺序确定性输出），不静默筛掉任何 reason；允许新增 `testdata/golden/rank_*.txt`；不改共享 `fixture.yaml`、`catalog/` 生产数据、domain 既有 golden、上游文档；如 SPEC §6.2 sample 有漂移按 domain 实测重算 golden 并记录
+- [x] 测试覆盖默认/--plan/--all/可见性 flags/--allow-unrated/--quality 各分支/--config/未知 task/plan/flag、STATUS 各状态（含合成 promo/train_on_data/unmetered 用例）、敏感性各 reason/无 selected/sentinel、warnings/paths/exit codes/streams、T10 golden 与行为在 helper 抽取后不变；用 `t.TempDir()` + `t.Setenv` 重定向不写真实配置；`gofmt -l .`、`go vet ./...`、`go test -count=1 ./...` 通过
 
 ### Verification
 
@@ -458,6 +458,8 @@ go test -count=1 ./...
 ```
 
 Go 1.27.5 在 `~/.local/bin/go`。收工 Status 按既有格式记录验证输出与独立审查结论。
+
+**Status:** done — 验证：`gofmt -l .` 无输出、`go vet ./...` 通过、`go test -count=1 ./...` 通过；独立代码审查 `reviewer-hy4-flash`：阻断/应修均为无（3 条非阻断建议记录：`formatRankCost` 与 `formatAmount` 尾零处理重复可抽公共函数、`rankPlanDisplayName` 与 `planDisplayName` switch 可合并映射表、compare/rank 错误包装样板可统一但收益有限）。实现：`internal/cli/rank.go`（rank 子命令/加载/行可见性/表格/敏感性/warnings/0-1 退出码）、`internal/cli/helpers.go`（从 compare.go 抽取共享 helpers，T10 三份 compare golden 与行为不变）、`internal/cli/rank_test.go`、`internal/cli/compare.go` 适配、`internal/cli/root.go` 注册 rank、`testdata/golden/rank_{hard,hard_all,hard_plan_go,hard_plan_payg}.txt`；未改 `main.go`/domain/catalog/config/共享 fixture/生产数据。
 
 ## 陷阱检测 warnings
 

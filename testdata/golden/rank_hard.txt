@@ -1,0 +1,26 @@
+TASK hard — quality floor: strong (AA Coding Agent Index 2.1)
+
+MODEL          PLAN          LIST $/TASK  BURN/TASK  EFFECTIVE $/TASK  QUALITY (harness)
+Kimi K3.1 Pro  Go            0.332        0.553%     0.0553            strong (kimi-code-cli)
+Kimi K3.1 Pro  Go Plus       0.332        0.277%     0.1107            strong (kimi-code-cli)
+Kimi K3.1 Pro  Console PAYG  0.332        —          0.332             strong (kimi-code-cli)
+
+[Go] Below floor: DeepSeek V4.1 Flash (standard) — 0.0212 list, 0.021% burn; selected model costs 26.1× as much; hard requires strong.
+[Go] Below floor: GLM-5.3-Flash (standard) — 0.0208 list, 0.035% burn; selected model costs 16.0× as much; hard requires strong.
+[Go] Next excluded: MiniMax-M3 (unrated) — 0.0456 list, 0.076% burn; selected model costs 7.3× as much.
+[Go] Below floor: GLM-5.3 (standard) — 0.1876 list, 0.094% burn; selected model costs 5.9× as much; hard requires strong.
+[Go Plus] Below floor: DeepSeek V4.1 Flash (standard) — 0.0212 list, 0.011% burn; selected model costs 26.1× as much; hard requires strong.
+[Go Plus] Below floor: GLM-5.3 (standard) — 0.1876 list, 0.047% burn; selected model costs 5.9× as much; hard requires strong.
+[Console PAYG] Below floor: DeepSeek V4.1 Flash (standard) — 0.0212 list, — burn; selected model costs 15.7× as much; hard requires strong.
+[Console PAYG] Below floor: GLM-5.3 (standard) — 0.1876 list, — burn; selected model costs 1.8× as much; hard requires strong.
+
+Warning: peaks: peak-window checks use a count-only, average-priced estimate
+Warning: score measured in deepseek-harness; may differ from OpenCode
+Warning: score measured in kimi-code-cli; may differ from OpenCode
+Warning: score measured in synthetic-harness; may differ from OpenCode
+Warning: Ollama is not answered in v0.1 (deferred to v0.2)
+Warning: annual terms are not answered in v0.1 (deferred to v0.2)
+Warning: payg overflow is not answered in v0.1 (deferred to v0.2)
+Warning: Go Teams is not answered in v0.1 (deferred to v0.2)
+Warning: multi-source quality is not answered in v0.1 (deferred to v0.2)
+Warning: catalog-sync is not answered in v0.1 (deferred to v0.2)

@@ -1,0 +1,17 @@
+TASK hard — quality floor: strong (AA Coding Agent Index 2.1)
+
+MODEL          PLAN          LIST $/TASK  BURN/TASK  EFFECTIVE $/TASK  QUALITY (harness)
+Kimi K3.1 Pro  Console PAYG  0.332        —          0.332             strong (kimi-code-cli)
+
+[Console PAYG] Below floor: DeepSeek V4.1 Flash (standard) — 0.0212 list, — burn; selected model costs 15.7× as much; hard requires strong.
+[Console PAYG] Below floor: GLM-5.3 (standard) — 0.1876 list, — burn; selected model costs 1.8× as much; hard requires strong.
+
+Warning: peaks: peak-window checks use a count-only, average-priced estimate
+Warning: score measured in deepseek-harness; may differ from OpenCode
+Warning: score measured in kimi-code-cli; may differ from OpenCode
+Warning: Ollama is not answered in v0.1 (deferred to v0.2)
+Warning: annual terms are not answered in v0.1 (deferred to v0.2)
+Warning: payg overflow is not answered in v0.1 (deferred to v0.2)
+Warning: Go Teams is not answered in v0.1 (deferred to v0.2)
+Warning: multi-source quality is not answered in v0.1 (deferred to v0.2)
+Warning: catalog-sync is not answered in v0.1 (deferred to v0.2)

@@ -4,13 +4,10 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"io/fs"
 	"math"
-	"os"
 	"sort"
 	"strconv"
 	"strings"
-	"unicode/utf8"
 
 	"github.com/spf13/cobra"
 
@@ -33,31 +30,6 @@ printed; use --allow-unrated to include unrated offerings in assignments.
 Not answered in v0.1: Ollama, annual terms, payg overflow, Go Teams,
 multi-source quality, and catalog-sync.`
 
-// ExitError carries a process exit code for cmd/quotasim. Code 1 is a
-// configuration/data/flag error; code 2 means no feasible setup was found
-// (the full output is still written to stdout).
-type ExitError struct {
-	Code int
-	Err  error
-}
-
-func (e *ExitError) Error() string {
-	if e == nil {
-		return ""
-	}
-	if e.Err != nil {
-		return e.Err.Error()
-	}
-	return fmt.Sprintf("exit status %d", e.Code)
-}
-
-func (e *ExitError) Unwrap() error {
-	if e == nil {
-		return nil
-	}
-	return e.Err
-}
-
 type compareOptions struct {
 	plan          string
 	explain       bool
@@ -78,18 +50,8 @@ type compareDeps struct {
 
 func defaultCompareDeps() compareDeps {
 	return compareDeps{
-		loadSnapshot: catalog.LoadEmbeddedSnapshot,
-		loadWorkload: func(path string) (*catalog.Workload, error) {
-			data, err := os.ReadFile(path)
-			if err != nil {
-				return nil, err
-			}
-			doc, err := catalog.LoadWorkload(data)
-			if err != nil {
-				return nil, fmt.Errorf("workload file %q: %w", path, err)
-			}
-			return doc, nil
-		},
+		loadSnapshot:        catalog.LoadEmbeddedSnapshot,
+		loadWorkload:        loadWorkloadFile,
 		loadQuality:         catalog.LoadQualityFile,
 		defaultWorkloadPath: config.DefaultWorkloadPath,
 		defaultQualityPath:  config.DefaultQualityPath,
@@ -156,51 +118,14 @@ func runCompare(cmd *cobra.Command, opts compareOptions, deps compareDeps) error
 		return fmt.Errorf("load catalog snapshot: %w", err)
 	}
 
-	workloadPath := opts.config
-	if workloadPath == "" {
-		workloadPath, err = deps.defaultWorkloadPath()
-		if err != nil {
-			return fmt.Errorf("resolve default workload path: %w", err)
-		}
-	}
-	workload, err := deps.loadWorkload(workloadPath)
+	workload, err := loadCommandWorkload(opts.config, deps.defaultWorkloadPath, deps.loadWorkload)
 	if err != nil {
-		return fmt.Errorf("load workload: %w", err)
+		return err
 	}
 
-	var quality *catalog.Quality
-	var cliWarnings []string
-	if opts.quality != "" {
-		loaded, err := deps.loadQuality(opts.quality)
-		if err != nil {
-			return fmt.Errorf("load quality: %w", err)
-		}
-		quality = loaded
-		if len(loaded.Evidence) == 0 {
-			cliWarnings = append(cliWarnings, fmt.Sprintf(
-				"quality file %q has empty evidence; all models are treated as unrated", opts.quality))
-		}
-	} else {
-		qualityPath, err := deps.defaultQualityPath()
-		if err != nil {
-			return fmt.Errorf("resolve default quality path: %w", err)
-		}
-		loaded, err := deps.loadQuality(qualityPath)
-		switch {
-		case err == nil:
-			quality = loaded
-			if len(loaded.Evidence) == 0 {
-				cliWarnings = append(cliWarnings, fmt.Sprintf(
-					"quality file %q has empty evidence; all models are treated as unrated", qualityPath))
-			}
-		case errors.Is(err, fs.ErrNotExist):
-			quality = config.DefaultQuality()
-			cliWarnings = append(cliWarnings, fmt.Sprintf(
-				"local quality file not found at %s; all models are treated as unrated (use --allow-unrated to include unrated offerings)",
-				qualityPath))
-		default:
-			return fmt.Errorf("load quality: %w", err)
-		}
+	quality, cliWarnings, err := loadCommandQuality(opts.quality, deps.defaultQualityPath, deps.loadQuality)
+	if err != nil {
+		return err
 	}
 
 	computeOpts := domain.ComputeOptions{AllowUnrated: opts.allowUnrated}
@@ -248,19 +173,6 @@ func runCompare(cmd *cobra.Command, opts compareOptions, deps compareDeps) error
 		return &ExitError{Code: 2, Err: errors.New("no feasible setup")}
 	}
 	return nil
-}
-
-func mapPlanFlag(value string) (string, error) {
-	switch value {
-	case "go":
-		return "opencode-go", nil
-	case "go-plus":
-		return "opencode-go-plus", nil
-	case "payg":
-		return "opencode-console", nil
-	default:
-		return "", fmt.Errorf("unknown plan %q: choose one of go|go-plus|payg", value)
-	}
 }
 
 func planDisplayName(planID string) string {
@@ -457,31 +369,6 @@ func formatAssignment(setup domain.Setup, workload *catalog.Workload) string {
 	return strings.Join(parts, ", ")
 }
 
-func renderAlignedRows(out io.Writer, rows [][]string) {
-	if len(rows) == 0 {
-		return
-	}
-	widths := make([]int, len(rows[0]))
-	for _, row := range rows {
-		for i, cell := range row {
-			if width := utf8.RuneCountInString(cell); width > widths[i] {
-				widths[i] = width
-			}
-		}
-	}
-	for _, row := range rows {
-		var line strings.Builder
-		for i, cell := range row {
-			line.WriteString(cell)
-			if i < len(row)-1 {
-				padding := widths[i] - utf8.RuneCountInString(cell) + 2
-				line.WriteString(strings.Repeat(" ", padding))
-			}
-		}
-		fmt.Fprintln(out, strings.TrimRight(line.String(), " "))
-	}
-}
-
 func formatAmount(value float64) string {
 	if value == 0 {
 		value = 0
@@ -591,37 +478,4 @@ func fieldOrDash(value string) string {
 		return "—"
 	}
 	return value
-}
-
-func mergeWarnings(warningLists ...[]string) []string {
-	merged := make([]string, 0)
-	return appendWarningsUnique(merged, warningLists...)
-}
-
-func appendWarningsUnique(existing []string, lists ...[]string) []string {
-	seen := make(map[string]bool, len(existing))
-	for _, warning := range existing {
-		seen[warning] = true
-	}
-	for _, list := range lists {
-		for _, warning := range list {
-			if warning == "" || seen[warning] {
-				continue
-			}
-			seen[warning] = true
-			existing = append(existing, warning)
-		}
-	}
-	return existing
-}
-
-func v01NotAnsweredWarnings() []string {
-	return []string{
-		"Ollama is not answered in v0.1 (deferred to v0.2)",
-		"annual terms are not answered in v0.1 (deferred to v0.2)",
-		"payg overflow is not answered in v0.1 (deferred to v0.2)",
-		"Go Teams is not answered in v0.1 (deferred to v0.2)",
-		"multi-source quality is not answered in v0.1 (deferred to v0.2)",
-		"catalog-sync is not answered in v0.1 (deferred to v0.2)",
-	}
 }
