@@ -705,13 +705,80 @@ Go 1.27.5 在 `~/.local/bin/go`。收工 Status 按既有格式记录验证输�
 
 ## 离线 CI、GoReleaser 与 v0.1.0 发布就绪
 
-**What to build:** 离线 CI、跨平台发布配置与定稿文档，使仓库达到可发布 v0.1.0 的状态（tag/push 留给 owner 批准）。
+**What to build:** 补齐离线 GitHub Actions CI、GoReleaser 跨平台发布配置、双语 README 定稿、`--help` 与 README 一致、NOTICE 与发布检查单，使仓库达到可发布 v0.1.0 的状态；本票不实际 tag/push/创建 GitHub release（留给 owner 批准）。
 
-**Blocked by:** JSON 输出、校验错误与退出码加固
+**Blocked by:** JSON 输出、校验错误与退出码加固（已 done，T13 提交 `fdd1e1b`；无剩余代码依赖）
 
-- [ ] GitHub Actions 只跑离线 `fmt/vet/test/schema/golden`，不含 live drift 检查
-- [ ] GoReleaser 配置 Win/Mac/Linux 构建与归档；`goreleaser release --snapshot --clean` 本地验证成功
-- [ ] README 定稿（中英双语）：5 分钟跑出第一张表（含本地 `quality.yaml` 路径/示例或 `--allow-unrated`）、覆盖与非目标、时间/峰值假设、本地质量证据提供方式（仓库不分发第三方质量数据，用户自行遵守来源条款）
-- [ ] `--help` 与 README 一致列出 v0.1 不答项，并说明本地 quality.yaml 要求
-- [ ] NOTICE 定稿（代码 Apache-2.0；说明仓库不随附第三方质量数据）；无构建产物/二进制进入 git
-- [ ] 发布检查单完成；不擅自 tag/push，明确列出需 owner 批准的动作
+**技术选型、范围边界与交付物契约：**
+- 文件白名单与红线：
+  - 允许新增/修改：`README.md`（定稿）、`internal/cli/root.go`（仅 `rootLong` 帮助文案）、`internal/cli/root_test.go`（仅帮助/发布资产关键内容断言）、新增 `.github/workflows/ci.yml`、`.goreleaser.yaml`、`NOTICE`、`docs/release-checklist.md`；`.gitignore` 仅复核（现有已含 `/dist/`、`/quotasim`、`*.exe`，无遗漏则不改）；`tickets.md` 仅由编排者收工勾选/写 Status，worker 不改。
+  - 禁止修改：`SPEC.md`、`CONTEXT.md`、`docs/adr/`、`AGENTS.md`、`docs/agents/implementation-flow.md`、`LICENSE` 正文（保留占位不动）、`cmd/quotasim/main.go`（不加 version 变量/子命令、不改退出码）、`internal/cli/init.go`/`compare.go`/`rank.go` 的 help 与行为逻辑（子命令 help 已覆盖本地质量要求，不改）、`internal/catalog`/`internal/config`/`internal/domain`、`catalog/`、`schema/`、`go.mod`/`go.sum`（无新依赖）、既有 `testdata/golden/*` 与共享 `testdata/golden/fixture.yaml`；不实现 v0.2；不联网/不嵌真实第三方质量分；不提交 `dist/`/二进制/大 GIF；不 `git push`/`git tag`/`gh release`；不新增 `ATTRIBUTION`（默认仅 `NOTICE`，README 只引用实际存在文件）；不伪造 CI/goreleaser 验证结果。
+- 离线 CI（`.github/workflows/ci.yml`）：
+  - `name: ci`；触发仅 `push` 与 `pull_request` 的 `main` 分支（`branches: [main]`），不配置 `tags`/`release`/`workflow_dispatch`/`schedule`，不触发发布。
+  - 单 job（`offline`，`runs-on: ubuntu-latest`）；`permissions: { contents: read }`；`concurrency` 按 workflow + ref 分组且 `cancel-in-progress: true`；无 secrets、无第三方 action、无 `go get`/网络数据检查；仅用官方 `actions/checkout@v4` 与 `actions/setup-go@v5`（`go-version-file: go.mod`、`cache: true`），Go 固定为 `go.mod` 的 `1.27.5`，禁止 `latest stable`（SPEC §9 该句视为过期文本）。
+  - 步骤固定为：`test -z "$(gofmt -l .)"`（`gofmt -l .` 必须无输出）、`go vet ./...`、`go test -count=1 ./...`；schema/embed（`schema/embed_test.go` 等）与 golden（domain/CLI golden tests）已被 `go test ./...` 覆盖，不另设重复步骤；任一命令非零退出即失败；不运行 `goreleaser release`、不 tag/publish、不跑 live drift。
+  - 本地无 `actionlint`/`yamllint` 且仓库当前无 GitHub remote：不安装校验器、不联网；本地仅跑等价命令并人工核对 YAML 语法/字段；真实 workflow 运行与 GitHub 语法由 owner 推送到 GitHub 后观察，Status 必须如实记录「CI 未在本地真实运行」，不得声称已通过。
+- GoReleaser（`.goreleaser.yaml`）：
+  - `version: 2`、`project_name: quotasim`；`builds` 单个 `id: quotasim`、`main: ./cmd/quotasim`、`binary: quotasim`、`env: [CGO_ENABLED=0]`；目标矩阵固定为 `darwin/amd64`、`darwin/arm64`、`linux/amd64`、`linux/arm64`、`windows/amd64`；不注入 ldflags/version/commit/date（`main.go` 无 version 变量，本票不加 version 子命令），无联网 `before`/`after` hooks，无 nfpm/brew/scoop/其他外部发布器。
+  - `archives`：linux/darwin 用 `tar.gz`、windows 用 `zip`（`format_overrides`）；`name_template` 含 `ProjectName`/`Version`/`Os`/`Arch`；附带 `README.md`、`LICENSE`、`NOTICE`（不得含任何质量数据）；`checksum` 输出 `checksums.txt`；`snapshot` 使用默认 `{{ incpatch .Version }}-next`；`release: { draft: true }` 且仅在 tag 时生效，`goreleaser release --snapshot --clean` 不得产生外部发布副作用；验证后清除 `dist/`，不提交构建产物/二进制（`.gitignore` 已覆盖，仍复核无未忽略产物进入 git）。
+  - **工具可用性默认路径**：当前环境未安装 `goreleaser` 且不联网；默认不安装、不修改系统工具链。若环境中 `goreleaser` 可用，则执行 `goreleaser check` 与 `goreleaser release --snapshot --clean` 并记录真实输出；若不可用，则完成配置并静态/人工核对 YAML，在 Status 记为「goreleaser 本地未验证（owner 待验）」，不阻塞其余交付，不得伪造成通过。若 owner 后续授权安装，必须另行批准固定版本与联网。
+- README 定稿（`README.md`，中英双语镜像且内容一致）：
+  - 删除全部 `draft`/`under construction`/`Coming soon`/占位注释与占位章节，改为 v0.1 实际可用文档；所有链接只指向实际存在文件（`./LICENSE`、`./NOTICE`），不再引用不存在的 `ATTRIBUTION`。
+  - 必含章节（英文/中文各一份，镜像）：① 覆盖与非目标：3 个 plan（OpenCode Go/Go Plus/Console PAYG）、31 个 Go chat 模型（decision/embedding 不覆盖）、单一基准 `aa-coding-agent@2.1`（Artificial Analysis Coding Agent Index v2.1）、本地嵌入 catalog 快照/运行时不联网；v0.1 不答 6 项（Ollama、年付/多期计费、payg overflow、Go Teams、多源质量、catalog-sync/live drift）。② 5 分钟跑出第一张表：真实命令 `go build -o quotasim ./cmd/quotasim`、`./quotasim init --preset typical --yes`、`./quotasim compare --quality ~/.config/quotasim/quality.yaml`、`./quotasim rank --task hard --quality ~/.config/quotasim/quality.yaml`，以及无本地质量文件的演示 `./quotasim compare --allow-unrated` / `./quotasim rank --task hard --allow-unrated`；说明默认 workload 路径 `~/.config/quotasim/workload.yaml`（Windows `os.UserConfigDir()`）与 `--config FILE`；默认 quality 路径 `~/.config/quotasim/quality.yaml`（Windows `os.UserConfigDir()/quotasim/quality.yaml`）与 `--quality FILE`。③ 本地质量证据：说明仓库不随附/不分发第三方质量数据（ADR-0018），用户自行提供 `quality.yaml` 并遵守来源条款；提供一段符合 `schema/quality.schema.json` 的**合成** `quality.yaml` 示例（benchmark `aa-coding-agent@2.1`，分数/模型/日期均为合成值，绝不复制真实 AA 分数或第三方数据）；说明默认文件缺失时 warning + 全部 unrated，可用 `--allow-unrated`；显式 `--quality` 缺失/非法 exit 1。④ 时间/峰值假设：月度按代表性 30 天、weekly 按 UTC 周一 00:00 重置、5h 使用最忙 5h 块；不建模首次使用后 5 小时锚点/账单周期起始日/峰值频率；月度任务均匀分布在 active hours 用于价格加权；无 peaks 时 fit 为 unknown（monthly only）且 peak 输出为 count-only/average-priced estimate。⑤ 行为简述：`--json` 稳定 schema、`--catalog DIR` 覆盖、`--explain`、退出码（0 成功/1 配置或数据错误/2 compare 无可行 setup 仍输出；rank 仅 0/1）。⑥ 开发/测试命令 `gofmt -l .`、`go vet ./...`、`go test -count=1 ./...` 与 Go 1.27.5 要求。⑦ 许可证：代码 Apache-2.0（`LICENSE`）与本地质量数据许可分开，见 `NOTICE`。
+  - 30 秒 GIF（SPEC §9）：本票默认不强制交付、不阻塞验收；不得伪造 GIF 或写入不存在的链接；不提交未授权的大 GIF/二进制；在发布检查单记 owner 决定项（如后续提供再补链接）。
+- `--help` 与 README 一致（`internal/cli/root.go` 仅改 `rootLong`）：
+  - `rootLong` 保留现有 v0.1 覆盖与 6 项不答，并补充：仓库不分发第三方质量数据、需要用户本地 `quality.yaml`（默认 `~/.config/quotasim/quality.yaml` 或 `--quality FILE`），缺失时所有模型 unrated 并 warning、可用 `--allow-unrated`；不得把 v0.2 功能写成已支持。`initLong`/`compareLong`/`rankLong` 已满足要求，不改。
+  - `internal/cli/root_test.go` 的 `TestRootHelpSmoke` `want` 增加 `quality.yaml`、不分发/不随附表述、`--allow-unrated` 等关键短语；保留既有断言并确保子命令 help 不回归；`go run ./cmd/quotasim --help` 冒烟可见上述内容。
+- NOTICE（根目录 `NOTICE`）：
+  - 声明代码以 Apache License 2.0 授权（见 `LICENSE`）；本仓库不随附、不嵌入、不再分发任何第三方 benchmark 质量分数（包括 Artificial Analysis Coding Agent Index v2.1）；质量证据由用户本地 `quality.yaml` 提供，用户须自行核对并遵守其来源条款；测试 fixture 仅使用合成/示例值。
+  - 第三方 Go 依赖归属：不编造或复制不准确的许可正文；明确依赖见 `go.mod`/`go.sum` 并保留各自许可，若需逐项许可清单留 owner 后续决定（本票不新增依赖）。
+  - `LICENSE` 中的版权人占位 `[yyyy] [name of copyright owner]` 不改、不编造；列为 owner 发布前决定项。
+- 发布检查单（`docs/release-checklist.md`）：
+  - 文档化发布前检查：工作区干净、Go 1.27.5、`gofmt -l .` 无输出、`go vet ./...`、`go test -count=1 ./...`、若工具可用则 `goreleaser check` 与 `goreleaser release --snapshot --clean` 并核对 5 个平台产物与 `checksums.txt`、README/NOTICE/`--help` 核对、版本号/tag `v0.1.0`。
+  - 明确列出需 owner 批准的动作：`git tag v0.1.0`、`git push`、`git push --tags`、`gh release create v0.1.0` 并上传 `dist/` 产物与 `checksums.txt`（默认不发 package registry）、发布后验证下载产物/校验和；本票只写检查单，不执行任何 tag/push/release/上传；不写死 token/secret。
+  - 记录 owner 决定项：是否安装/授权固定版本 goreleaser（当前未安装，默认不联网）、30 秒 GIF 是否后续提供、GitHub remote/CI 真实运行观察、`LICENSE` 版权人占位、`NOTICE` 是否需逐项第三方依赖许可清单。
+- Owner 决定项与默认路径：goreleaser 默认不装/记未验证；GIF 默认非阻塞/不伪造；CI 真实运行仅 owner 推送后观察；tag/push/GitHub release 仅 owner 批准后执行；NOTICE 不逐项列第三方许可正文；`LICENSE` 版权占位不改。worker 按这些默认路径执行，不得越权联网/安装/发布。
+
+**Fixture/测试边界与红线：**
+- 禁止修改共享 `testdata/golden/fixture.yaml`、`catalog/` 四 YAML、`schema/`、domain/CLI 既有 golden 与既有测试 fixture；本票不新增 golden、不改既有 CLI/domain 行为；只允许在 `internal/cli/root_test.go` 补帮助关键短语断言，并可加轻量发布资产检查（检查新增文件存在与关键短语/链接，避免脆弱的全文断言）。
+- 绝不嵌真实第三方质量分；README 示例仅合成值；测试用临时 `tmp` 目录 + `HOME`/`XDG_CONFIG_HOME` 重定向跑 README smoke（`init --preset typical --yes --dir "$tmp"` → `compare --config "$tmp/workload.yaml" --allow-unrated` → `rank --task hard --config "$tmp/workload.yaml" --allow-unrated`），不写真实用户配置；验证后删除临时目录与 `dist/`。
+- 新增 YAML（workflow/goreleaser）仅做人工字段核对与已有 Go/等价本地命令验证，不安装 `actionlint`/`yamllint`/`goreleaser`，不新增依赖；不伪造 CI/goreleaser 输出。
+- 若 `goreleaser` 可用：`goreleaser check`、`goreleaser release --snapshot --clean` 后核对 `dist/` 包含 5 平台 archive 与 `checksums.txt`，随后删除 `dist/`；若不可用：Status 明确记录未验证及 owner 待验。
+
+**验收项：**
+- [ ] 新增 `.github/workflows/ci.yml`：仅 `push`/`pull_request` 的 `main` 分支；单 job `ubuntu-latest`、`permissions contents: read`、concurrency cancel-in-progress、官方 checkout/setup-go 固定 Go 1.27.5（源自 `go.mod`，无 `latest`）、无 secrets/第三方 action；步骤为 `test -z "$(gofmt -l .)"`、`go vet ./...`、`go test -count=1 ./...`；无 live drift/联网数据检查/发布动作；本地等价命令与人工 YAML 核对通过，真实 CI 未本地运行并如实记录
+- [ ] 新增 `.goreleaser.yaml`：version 2、project/build/binary `quotasim`、main `./cmd/quotasim`、CGO 关闭、固定 5 平台矩阵（darwin/linux amd64+arm64、windows/amd64）、无 ldflags/version 注入、tar.gz/zip archives 含 README/LICENSE/NOTICE、`checksums.txt`、draft release 仅 tag 生效、snapshot 无外部副作用；配置静态核对完成；若 `goreleaser` 可用则 `check`+`release --snapshot --clean` 真实通过并核对产物，否则 Status 记 owner 待验（不伪造）；`dist/`/二进制未进入 git
+- [ ] `README.md` 中英双语定稿且镜像一致：删除 draft/placeholder；5 分钟 quickstart 命令可执行（含本地 `quality.yaml` 默认路径/`--quality` 合成示例与 `--allow-unrated` 演示）；覆盖/非目标（含 6 项不答与 decision/embedding 排除）；时间/峰值假设；质量证据许可（不分发、用户自担来源条款、ADR-0018、fixture 合成）；`--json`/`--catalog`/退出码简述；开发命令与许可链接有效；无 `ATTRIBUTION` 失效引用；GIF 按默认非阻塞处理且无伪造链接
+- [ ] `--help` 与 README 一致：`internal/cli/root.go` 的 `rootLong` 保留 6 项不答并新增本地 `quality.yaml`/不分发第三方质量数据/`--allow-unrated` 说明；子命令 help 未改且无 v0.2 误称；`root_test.go` 断言更新且通过；`go run ./cmd/quotasim --help` 冒烟符合
+- [ ] 根目录 `NOTICE` 定稿：Apache-2.0 指向 LICENSE、不随附/不嵌入第三方质量分、用户本地质量证据自行遵守来源条款、fixture 仅合成值、与 README/LICENSE 一致；不编造版权人/许可正文，依赖归属默认按 `go.mod`/`go.sum` 处理；`LICENSE` 正文/占位未改
+- [ ] `docs/release-checklist.md` 完成：列明 clean tree/Go/gofmt/vet/test/可选 goreleaser snapshot/产物校验/README+NOTICE+help/版本 tag `v0.1.0`；明确 owner 批准动作（tag、push、push tags、`gh release create` 上传 artifacts+checksums、默认不发 package registry、发布后验证）；本票未执行 tag/push/release、无 secrets；记录 goreleaser/GIF/CI remote/版权占位/依赖清单 owner 决定项
+- [ ] 红线与验证：未改 SPEC/CONTEXT/ADR/AGENTS/implementation-flow、LICENSE 正文、`main.go`、子命令 help/行为、domain/catalog/config/schema/生产 YAML、共享 fixture/既有 golden、`go.mod`/`go.sum`；无新依赖/不联网/无真实第三方质量分/无未授权二进制或 `dist/`；`gofmt -l .` 无输出、`go vet ./...`、`go test -count=1 ./...` 通过；README smoke 在临时 HOME/XDG 下通过；Status 按既有格式记录真实输出、独立审查结论、未验证项与 owner 待批准动作
+
+### Verification
+
+```bash
+export PATH="$HOME/.local/bin:$PATH"
+gofmt -l .        # 必须无输出
+go vet ./...
+go test -count=1 ./...
+go run ./cmd/quotasim --help
+
+# README smoke（临时 HOME/XDG，避免写真实用户配置）
+tmp=$(mktemp -d)
+HOME="$tmp/home" XDG_CONFIG_HOME="$tmp/xdg" go run ./cmd/quotasim init --preset typical --yes --dir "$tmp"
+HOME="$tmp/home" XDG_CONFIG_HOME="$tmp/xdg" go run ./cmd/quotasim compare --config "$tmp/workload.yaml" --allow-unrated
+HOME="$tmp/home" XDG_CONFIG_HOME="$tmp/xdg" go run ./cmd/quotasim rank --task hard --config "$tmp/workload.yaml" --allow-unrated
+rm -rf "$tmp"
+
+# 仅当 goreleaser 已安装时执行；否则记录未验证，不联网安装
+# goreleaser check
+# goreleaser release --snapshot --clean
+# 核对 dist/ 产物与 checksums.txt 后 rm -rf dist
+```
+
+本地可验证：`gofmt`/`vet`/`test`、`--help`、README smoke、YAML 人工核对；仅 CI/owner 环境可验证：GitHub Actions 真实运行、未安装 `goreleaser` 时的 snapshot、tag/push/GitHub release 发布动作。Go 1.27.5 在 `~/.local/bin/go`。收工 Status 按既有格式记录真实命令输出、独立审查结论、未验证项与 owner 批准动作清单。
+
+【图谱引导】本任务含代码结构判断（跨文件/调用关系/影响面）。先用 execute 调 codebase-memory-mcp：`await tools["codebase-memory-mcp"].search_graph({...})`；工具不在可见目录时先 `tools.search({query:"codebase-memory"})` 发现。
+证据档默认 Verify（Scout 仅快速正查；负向/全量/死代码结论必须 check_index_coverage）。
+汇报闸门：结构性结论要么走过图谱调用，要么写明 grep/read 已足够的**具体理由**；无理由裸声明视为未过闸。
+
