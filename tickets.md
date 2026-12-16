@@ -529,16 +529,16 @@ Go 1.27.5 在 `~/.local/bin/go`。收工 Status 按既有格式记录验证输�
   - 测试覆盖五类规则正反例/边界/去重/排序、compare 与 rank 双集成（stdout 位置/prefix/顺序/exit code/--plan 过滤）、既有 T01–T11 全量测试与 compare/rank 非 warning 输出不回归、TrapWarning 字段/顺序稳定可供 T13 序列化；`gofmt -l .`、`go vet ./...`、`go test -count=1 ./...` 通过。
 
 **验收项：**
-- [ ] `internal/domain/traps.go` 新增纯标准库 `TrapWarning` 与 `DetectTraps(in Input) []TrapWarning`，不改 `ComputeWithOptions`/既有 domain 数值契约；CLI 在 compute 后调用并合并，`--plan` 仅过滤展示的 trap warnings（全量检测 + retained plan 引用规则），不改动自动分配/eligible/RankRows/Sensitivity/burn
-- [ ] same price lower allowance：同 plan 不同 offering、有效 price schedule（base 含 cache_read nil→input、windows 数量/顺序/days/start/end/multiplier）相同且 allowance 低/高 ≤0.5（+epsilon）时对低方按 task 输出；消息格式/值正确；golden #2 合成 fixture GLM-5.4 vs GLM-5.3 hard burn `1.250667%` vs `0.0938%`、ratio `13.333×`；GLM-5.4 unrated 仅出现在 `--all`/warning、不 eligible
-- [ ] sticker vs burn：同 plan、同 task、双方 metered allowance>0，list 更低且 burn_fraction 更高时告警；ratio=高 burn/低 burn；文案含 `burn/effective unit cost`、不写 cheaper/actual bill cheaper；golden #3 合成 fixture Step 5 vs GLM-5.3 hard list `$0.12` vs `$0.1876`、burn `0.2000%` vs `0.0938%`、ratio `2.1322×`；Step 5 Preview mismatch→unrated 不继承且不 eligible
-- [ ] dominated offering：同 plan metered 且 allowance>0；B 在所有 workload task 上 list≤A、allowance≥A、band≥A（按契约显式表用 `bandMatched` 判定：B unrated&A matched false / B matched&A unrated true / 双 unrated true / 双 matched `B.bandIdx<=A.bandIdx`）且至少一项严格改善（严格 band 项不含双 unrated）；多 dominator 取 OfferingID 字典序最小；标被支配但不删除/不改 assignment；消息格式正确；边界（严格/相等/单 task 失败/allowance 失败/unrated 对/多 dominator）测试覆盖
-- [ ] Go Plus unit value：`unit_allowance=allowance/plan_price`（plan price 10/40）；同 model Go/Plus 正 allowance 配对；仅 PlusUnit<GoUnit 时告警；0.5×/0.75× 告警、1.0× 不告警；ratio/文案/边界测试（含缺失/nil/≤0/PAYG/多 offering 确定性）；golden #4 通过
-- [ ] offering flag：全 catalog 每 offering 按 promo>training>unmetered 单一 reason 输出一次（PAYG 不 unmetered，不按 task×plan 重复）；`--include-free`/`--allow-training`/`--allow-unrated` 不改变检测/原因；文案与 T11 敏感性行区分；不改变自动分配/burn 排名
-- [ ] 数值格式/稳定排序/去重：USD 最多 4 位去尾零、burn pct (<1 4 位/≥1 6 位)、ratio (≥10 3 位/<10 最多 4 位去尾零) 与固定消息模板；TrapWarning 字段/顺序确定性且可供 T13 序列化
-- [ ] warnings 合并顺序固定为 domain/verdict warnings → trap messages → quality cli warnings → compare 回落 warning → v0.1 不答项；表格/敏感性行后 stdout、`Warning: ` 前缀、去重保序；stderr 仅错误；退出码保持不变（warning 不改 1/2）；rank 无 compare 回落 warning；T12 不实现 `--json`/`--catalog DIR`/stale/expiry 检测且不伪造它们
-- [ ] 显式授权且仅授权更新 7 份 compare/rank golden 的 warning 行（非 warning 行字节级不变）；共享 fixture 触发的 Go Plus unit value 0.5×、sticker vs burn hard GLM-5.3-Flash vs DeepSeek V4.1 Flash、dominated minimax 被 DeepSeek V4.1 Flash 支配（多 dominator 按 OfferingID 字典序）行准确记录；新增 `testdata/golden/trap_*.txt` 合成输出 golden
-- [ ] 测试用合成 in-memory/temp fixture 覆盖 golden #2/#3/#4 与五类规则正反例/边界/去重/compare+rank 集成；不改共享 `fixture.yaml`、`catalog/` 生产数据、domain 既有 golden、上游文档；不嵌真实第三方质量分；`t.TempDir()`+`t.Setenv` 重定向；`gofmt -l .`、`go vet ./...`、`go test -count=1 ./...` 通过且 T01–T11 既有行为/数值无回归
+- [x] `internal/domain/traps.go` 新增纯标准库 `TrapWarning` 与 `DetectTraps(in Input) []TrapWarning`，不改 `ComputeWithOptions`/既有 domain 数值契约；CLI 在 compute 后调用并合并，`--plan` 仅过滤展示的 trap warnings（全量检测 + retained plan 引用规则），不改动自动分配/eligible/RankRows/Sensitivity/burn
+- [x] same price lower allowance：同 plan 不同 offering、有效 price schedule（base 含 cache_read nil→input、windows 数量/顺序/days/start/end/multiplier）相同且 allowance 低/高 ≤0.5（+epsilon）时对低方按 task 输出；消息格式/值正确；golden #2 合成 fixture GLM-5.4 vs GLM-5.3 hard burn `1.250667%` vs `0.0938%`、ratio `13.333×`；GLM-5.4 unrated 仅出现在 `--all`/warning、不 eligible
+- [x] sticker vs burn：同 plan、同 task、双方 metered allowance>0，list 更低且 burn_fraction 更高时告警；ratio=高 burn/低 burn；文案含 `burn/effective unit cost`、不写 cheaper/actual bill cheaper；golden #3 合成 fixture Step 5 vs GLM-5.3 hard list `$0.12` vs `$0.1876`、burn `0.2000%` vs `0.0938%`、ratio `2.1322×`；Step 5 Preview mismatch→unrated 不继承且不 eligible
+- [x] dominated offering：同 plan metered 且 allowance>0；B 在所有 workload task 上 list≤A、allowance≥A、band≥A（按契约显式表用 `bandMatched` 判定：B unrated&A matched false / B matched&A unrated true / 双 unrated true / 双 matched `B.bandIdx<=A.bandIdx`）且至少一项严格改善（严格 band 项不含双 unrated）；多 dominator 取 OfferingID 字典序最小；标被支配但不删除/不改 assignment；消息格式正确；边界（严格/相等/单 task 失败/allowance 失败/unrated 对/多 dominator）测试覆盖
+- [x] Go Plus unit value：`unit_allowance=allowance/plan_price`（plan price 10/40）；同 model Go/Plus 正 allowance 配对；仅 PlusUnit<GoUnit 时告警；0.5×/0.75× 告警、1.0× 不告警；ratio/文案/边界测试（含缺失/nil/≤0/PAYG/多 offering 确定性）；golden #4 通过
+- [x] offering flag：全 catalog 每 offering 按 promo>training>unmetered 单一 reason 输出一次（PAYG 不 unmetered，不按 task×plan 重复）；`--include-free`/`--allow-training`/`--allow-unrated` 不改变检测/原因；文案与 T11 敏感性行区分；不改变自动分配/burn 排名
+- [x] 数值格式/稳定排序/去重：USD 最多 4 位去尾零、burn pct (<1 4 位/≥1 6 位)、ratio (≥10 3 位/<10 最多 4 位去尾零) 与固定消息模板；TrapWarning 字段/顺序确定性且可供 T13 序列化
+- [x] warnings 合并顺序固定为 domain/verdict warnings → trap messages → quality cli warnings → compare 回落 warning → v0.1 不答项；表格/敏感性行后 stdout、`Warning: ` 前缀、去重保序；stderr 仅错误；退出码保持不变（warning 不改 1/2）；rank 无 compare 回落 warning；T12 不实现 `--json`/`--catalog DIR`/stale/expiry 检测且不伪造它们
+- [x] 显式授权且仅授权更新 7 份 compare/rank golden 的 warning 行（非 warning 行字节级不变）；共享 fixture 触发的 Go Plus unit value 0.5×、sticker vs burn hard GLM-5.3-Flash vs DeepSeek V4.1 Flash、dominated minimax 被 DeepSeek V4.1 Flash 支配（多 dominator 按 OfferingID 字典序）行准确记录；新增 `testdata/golden/trap_*.txt` 合成输出 golden
+- [x] 测试用合成 in-memory/temp fixture 覆盖 golden #2/#3/#4 与五类规则正反例/边界/去重/compare+rank 集成；不改共享 `fixture.yaml`、`catalog/` 生产数据、domain 既有 golden、上游文档；不嵌真实第三方质量分；`t.TempDir()`+`t.Setenv` 重定向；`gofmt -l .`、`go vet ./...`、`go test -count=1 ./...` 通过且 T01–T11 既有行为/数值无回归
 
 ### Verification
 
@@ -549,6 +549,8 @@ go test -count=1 ./...
 ```
 
 Go 1.27.5 在 `~/.local/bin/go`。收工 Status 按既有格式记录验证输出与独立审查结论。
+
+**Status:** done — 验证：`gofmt -l .` 无输出、`go vet ./...` 通过、`go test -count=1 ./...` 全部包 ok；独立代码审查 `reviewer-hy4-flash`：阻断/应修均为无（4 条非阻断建议记录：`DetectTraps` 可按五规则抽取 helper 降低函数长度、`trapDominates` 可加 `bandIdx >= len(in.Quality.Bands)` 防御未来 force-unrated 质量输入、`formatTrapUSD`/`formatTrapRatio` 与 CLI `formatAmount` 去尾零逻辑重复但跨包抽取收益有限、`traps_test.go` 可补 `DetectTraps(Input{})` 不 panic 断言）。实现：`internal/domain/traps.go`（`TrapWarning`/`DetectTraps` 五类规则、稳定排序、格式化 helper）、`internal/cli/helpers.go`（`retainedPlanIDs`/`filterTrapWarnings`）、`internal/cli/compare.go`/`rank.go`（compute 后检测与固定顺序 warnings 合并）、`internal/domain/traps_test.go`、`internal/cli/trap_test.go`、`testdata/golden/trap_compare.txt`/`trap_rank.txt`、7 份既有 compare/rank golden 仅追加 warning 行（非 warning 行字节级不变）、`internal/cli/rank_test.go` forbidden 列表适配；未改 `main.go`/catalog/config/共享 fixture/生产数据/domain 既有 golden/上游文档。
 
 【图谱引导】本任务含代码结构判断（跨文件/调用关系/影响面）。先用 execute 调 codebase-memory-mcp：`await tools["codebase-memory-mcp"].search_graph({...})`；工具不在可见目录时先 `tools.search({query:"codebase-memory"})` 发现。
 证据档默认 Verify（Scout 仅快速正查；负向/全量/死代码结论必须 check_index_coverage）。

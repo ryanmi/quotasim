@@ -11,6 +11,7 @@ import (
 
 	"quotasim/internal/catalog"
 	"quotasim/internal/config"
+	"quotasim/internal/domain"
 )
 
 // ExitError carries a process exit code for cmd/quotasim. Code 1 is a
@@ -170,6 +171,39 @@ func appendWarningsUnique(existing []string, lists ...[]string) []string {
 		}
 	}
 	return existing
+}
+
+func retainedPlanIDs(plans *catalog.Plans, offerings *catalog.Offerings, selectedPlanID string) map[string]bool {
+	retained := make(map[string]bool)
+	if selectedPlanID != "" {
+		retained[selectedPlanID] = true
+		return retained
+	}
+	if plans != nil {
+		for _, plan := range plans.Plans {
+			retained[plan.ID] = true
+		}
+	}
+	if offerings != nil {
+		for _, offering := range offerings.Offerings {
+			retained[offering.Plan] = true
+		}
+	}
+	return retained
+}
+
+func filterTrapWarnings(warnings []domain.TrapWarning, retainedPlans map[string]bool) []string {
+	messages := make([]string, 0, len(warnings))
+	for _, warning := range warnings {
+		if !retainedPlans[warning.PlanID] {
+			continue
+		}
+		if warning.OtherPlanID != "" && !retainedPlans[warning.OtherPlanID] {
+			continue
+		}
+		messages = append(messages, warning.Message)
+	}
+	return messages
 }
 
 func v01NotAnsweredWarnings() []string {

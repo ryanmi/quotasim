@@ -954,8 +954,6 @@ func TestRankWarningsContract(t *testing.T) {
 	for _, forbidden := range []string{
 		"price data may be stale",
 		"expiry not published",
-		"same price, lower allowance",
-		"dominated offering",
 		"no fitting subscription",
 	} {
 		if strings.Contains(stdout, forbidden) {

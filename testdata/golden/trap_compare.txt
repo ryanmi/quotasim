@@ -1,0 +1,21 @@
+Verdict: Cheapest point estimate: Console PAYG $3. Cheapest fitting subscription: OpenCode Go $10 (monthly 10.0%, 5h 0.8%; monthly is the tightest checked limit).
+
+PLAN          ACTUAL $/MO  FIT  BOTTLENECK     ASSIGNMENT
+Console PAYG  3            yes  —              hard=Console Normal
+OpenCode Go   10           yes  monthly 10.0%  hard=Same Low
+Go Plus       40           yes  monthly 5.0%   hard=Same Low
+
+Warning: peaks: peak-window checks use a count-only, average-priced estimate
+Warning: same price, lower allowance: Same Low (opencode-go, hard) burn 0.4000% vs Same High 0.1000%; allowance $30 vs $120 (4×)
+Warning: sticker vs burn: Sticker LowList (opencode-go, hard) has lower list $0.24 than Sticker HighList $0.48 but higher burn/effective unit cost: 0.6000% vs 0.4800%, 1.25× higher
+Warning: dominated offering: Dominated Model (opencode-go) is dominated by Dominator Model by time-weighted list cost, allowance, and quality band across all task profiles; kept in catalog
+Warning: Go Plus unit value: Same Low Go Plus unit allowance is 0.5× Go ($1.5 vs $3 per plan dollar; allowance $60 vs $30)
+Warning: offering flag: opencode-console/promo-offering (Promo Model) is promo; excluded from automatic assignment
+Warning: offering flag: opencode-console/train-offering (Train Model) is training; excluded from automatic assignment
+Warning: offering flag: opencode-go/unmetered-offering (Unmetered Model) is unmetered; excluded from automatic assignment
+Warning: Ollama is not answered in v0.1 (deferred to v0.2)
+Warning: annual terms are not answered in v0.1 (deferred to v0.2)
+Warning: payg overflow is not answered in v0.1 (deferred to v0.2)
+Warning: Go Teams is not answered in v0.1 (deferred to v0.2)
+Warning: multi-source quality is not answered in v0.1 (deferred to v0.2)
+Warning: catalog-sync is not answered in v0.1 (deferred to v0.2)

@@ -139,18 +139,22 @@ func runRank(cmd *cobra.Command, opts rankOptions, deps rankDeps) error {
 	if planID != "" {
 		computeOpts.PlanIDs = []string{planID}
 	}
-	result, err := domain.ComputeWithOptions(domain.Input{
+	input := domain.Input{
 		Plans:     snapshot.Plans,
 		Models:    snapshot.Models,
 		Offerings: snapshot.Offerings,
 		Quality:   quality,
 		Workload:  workload,
-	}, computeOpts)
+	}
+	result, err := domain.ComputeWithOptions(input, computeOpts)
 	if err != nil {
 		return fmt.Errorf("compute ranking: %w", err)
 	}
 
+	retained := retainedPlanIDs(snapshot.Plans, snapshot.Offerings, planID)
+	trapWarnings := filterTrapWarnings(domain.DetectTraps(input), retained)
 	warnings := mergeWarnings(result.Warnings, result.Verdict.Warnings)
+	warnings = appendWarningsUnique(warnings, trapWarnings)
 	warnings = appendWarningsUnique(warnings, cliWarnings)
 	warnings = appendWarningsUnique(warnings, v01NotAnsweredWarnings())
 

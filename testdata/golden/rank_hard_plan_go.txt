@@ -12,6 +12,8 @@ Warning: peaks: peak-window checks use a count-only, average-priced estimate
 Warning: score measured in deepseek-harness; may differ from OpenCode
 Warning: score measured in kimi-code-cli; may differ from OpenCode
 Warning: score measured in synthetic-harness; may differ from OpenCode
+Warning: sticker vs burn: GLM-5.3-Flash (opencode-go, hard) has lower list $0.0208 than DeepSeek V4.1 Flash $0.0212 but higher burn/effective unit cost: 0.0347% vs 0.0212%, 1.6368× higher
+Warning: dominated offering: MiniMax-M3 (opencode-go) is dominated by DeepSeek V4.1 Flash by time-weighted list cost, allowance, and quality band across all task profiles; kept in catalog
 Warning: Ollama is not answered in v0.1 (deferred to v0.2)
 Warning: annual terms are not answered in v0.1 (deferred to v0.2)
 Warning: payg overflow is not answered in v0.1 (deferred to v0.2)

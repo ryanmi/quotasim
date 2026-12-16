@@ -1,0 +1,30 @@
+TASK hard — quality floor: strong (AA Coding Agent Index 2.1)
+
+MODEL             PLAN          LIST $/TASK  BURN/TASK  EFFECTIVE $/TASK  QUALITY (harness)
+Same Low          Go            0.12         0.400%     0.04              frontier (opencode)
+Dominator Model   Go            0.18         0.400%     0.04              strong (opencode)
+Sticker HighList  Go            0.48         0.480%     0.048             frontier (opencode)
+Sticker LowList   Go            0.24         0.600%     0.06              frontier (opencode)
+Same Low          Go Plus       0.12         0.200%     0.08              frontier (opencode)
+Console Normal    Console PAYG  0.12         —          0.12              strong (opencode)
+
+[Go] Unmetered: Unmetered Model (unmetered) — 0.12 list, 0.000% burn.
+[Go] Below floor: Same High (standard) — 0.12 list, 0.100% burn; selected model costs 4.0× as much; hard requires strong.
+[Go] Below floor: Dominated Model (standard) — 0.21 list, 0.467% burn; selected model costs 0.9× as much; hard requires strong.
+[Console PAYG] Promo: Promo Model (promo) — 0.12 list, — burn; selected model costs 1.0× as much.
+[Console PAYG] Training: Train Model (training) — 0.12 list, — burn; selected model costs 1.0× as much.
+
+Warning: peaks: peak-window checks use a count-only, average-priced estimate
+Warning: same price, lower allowance: Same Low (opencode-go, hard) burn 0.4000% vs Same High 0.1000%; allowance $30 vs $120 (4×)
+Warning: sticker vs burn: Sticker LowList (opencode-go, hard) has lower list $0.24 than Sticker HighList $0.48 but higher burn/effective unit cost: 0.6000% vs 0.4800%, 1.25× higher
+Warning: dominated offering: Dominated Model (opencode-go) is dominated by Dominator Model by time-weighted list cost, allowance, and quality band across all task profiles; kept in catalog
+Warning: Go Plus unit value: Same Low Go Plus unit allowance is 0.5× Go ($1.5 vs $3 per plan dollar; allowance $60 vs $30)
+Warning: offering flag: opencode-console/promo-offering (Promo Model) is promo; excluded from automatic assignment
+Warning: offering flag: opencode-console/train-offering (Train Model) is training; excluded from automatic assignment
+Warning: offering flag: opencode-go/unmetered-offering (Unmetered Model) is unmetered; excluded from automatic assignment
+Warning: Ollama is not answered in v0.1 (deferred to v0.2)
+Warning: annual terms are not answered in v0.1 (deferred to v0.2)
+Warning: payg overflow is not answered in v0.1 (deferred to v0.2)
+Warning: Go Teams is not answered in v0.1 (deferred to v0.2)
+Warning: multi-source quality is not answered in v0.1 (deferred to v0.2)
+Warning: catalog-sync is not answered in v0.1 (deferred to v0.2)

@@ -18,6 +18,11 @@ Warning: peaks: peak-window checks use a count-only, average-priced estimate
 Warning: score measured in deepseek-harness; may differ from OpenCode
 Warning: score measured in kimi-code-cli; may differ from OpenCode
 Warning: score measured in synthetic-harness; may differ from OpenCode
+Warning: sticker vs burn: GLM-5.3-Flash (opencode-go, hard) has lower list $0.0208 than DeepSeek V4.1 Flash $0.0212 but higher burn/effective unit cost: 0.0347% vs 0.0212%, 1.6368× higher
+Warning: dominated offering: MiniMax-M3 (opencode-go) is dominated by DeepSeek V4.1 Flash by time-weighted list cost, allowance, and quality band across all task profiles; kept in catalog
+Warning: Go Plus unit value: DeepSeek V4.1 Flash Go Plus unit allowance is 0.5× Go ($5 vs $10 per plan dollar; allowance $200 vs $100)
+Warning: Go Plus unit value: GLM-5.3 Go Plus unit allowance is 0.5× Go ($10 vs $20 per plan dollar; allowance $400 vs $200)
+Warning: Go Plus unit value: Kimi K3.1 Pro Go Plus unit allowance is 0.5× Go ($3 vs $6 per plan dollar; allowance $120 vs $60)
 Warning: Ollama is not answered in v0.1 (deferred to v0.2)
 Warning: annual terms are not answered in v0.1 (deferred to v0.2)
 Warning: payg overflow is not answered in v0.1 (deferred to v0.2)
