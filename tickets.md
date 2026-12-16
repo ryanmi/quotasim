@@ -558,17 +558,145 @@ Go 1.27.5 在 `~/.local/bin/go`。收工 Status 按既有格式记录验证输�
 
 ## JSON 输出、校验错误与退出码加固
 
-**What to build:** 为 `compare`/`rank` 提供稳定冻结的 `--json` 输出，并补齐数据校验、错误信息、警告与退出码边界。
+**What to build:** 为 `compare`/`rank` 提供稳定冻结的 `--json` 输出与 `--catalog DIR` 覆盖，补齐 stale/expiry/promo-expiry 警告与 offering 过期排除、校验错误/可用值提示、警告合并与退出码边界，并锁定 goldens #9/#10。
 
-**Blocked by:** `compare` 命令：表格、双判定、警告、`--plan`、`--explain`；`rank` 命令：合格排序、`--all`、过滤器、next excluded；陷阱检测 warnings
+**Blocked by:** `compare` 命令（已 done）；`rank` 命令（已 done）；陷阱检测 warnings（已 done）；catalog 快照加载/校验（`LoadSnapshotDir` 已存在，已 done）；本地质量证据加载（已 done）
 
-- [ ] `--json` 输出 `schema_version: 1` 及 SPEC §6.3 字段：workload、verdict（可为 null 的推荐字段与成本）、setups（fit、fit_scope、monthly_fit、window_fit、bottleneck、assignment）、warnings
-- [ ] `--json` 不打印表格或颜色；数值保留全精度不提前舍入；枚举与排序稳定
-- [ ] `verified_at` 超过 30 天警告但 exit 0；`effective_until` 已过期排除并警告；`promo` 且 expiry null 警告 "expiry not published"
-- [ ] 默认本地 quality 文件缺失：warning + 全部 unrated 继续运行；显式 `--quality` 缺失/不可读/非法：exit 1；benchmark version 不匹配报错；未知 plan/model/task 报错并列出可用值；`cache_read: null` 按 input price 计并警告
-- [ ] 无可行 setup（包括 PAYG 缺 eligible Console offering）时两个推荐字段为 null、exit 2 且仍打印表格/JSON
-- [ ] `--catalog DIR` 覆盖在 compare/rank 上端到端可用
-- [ ] goldens #9/#10：无 fit/PAYG 场景、stale/variant/JSON snapshot、exit code 边界
+**技术选型、范围边界与 API/行为契约：**
+- 包边界与所有权：
+  - JSON 序列化在 `internal/cli` 新增 `json.go`（及测试），用显式 JSON view struct（`json` tag + 固定字段声明顺序）从 `domain.Result`/catalog 文档构造；不改 `domain.Result`/`Setup`/`Verdict`/`RankRow`/`Sensitivity`/`TrapWarning` 既有字段或为其加依赖；JSON 输出不改变计算、排序、推荐、assignment、数值、退出码判定。
+  - `--catalog DIR` 复用 `internal/catalog` 已存在的 `LoadSnapshotDir(dir)`（T04 已实现），不重写加载/校验：compare/rank 增加 `--catalog` flag；deps 增加 `loadCatalogDir func(dir string) (*catalog.Snapshot, error)`（默认 `catalog.LoadSnapshotDir`）；`--catalog` 非空时调用它，未提供或空字符串时使用既有 embedded loader。必须读齐 `plans.yaml`/`models.yaml`/`offerings.go.yaml`/`offerings.console.yaml` 四文件并执行相同 schema+业务校验，错误包含 DIR 来源路径；不联网、不与默认/嵌入快照混合，可独立配合 `--quality`/`--config`/`--plan`/`--json`。
+  - 时钟注入：compareDeps/rankDeps 增加 `now func() time.Time`，默认 `time.Now`；`generated_at` 固定用 `deps.now().UTC().Format(time.RFC3339)`；测试必须注入固定时间（共享 fixture 用其 `clock: 2026-12-14T00:00:00Z`），不得让 golden 依赖真实日期。stale/expiry 判定与 `generated_at` 使用同一个注入时钟。
+  - 新鲜度检测落在 `internal/domain/freshness.go`（纯标准库，导出 `type CatalogFreshness struct { Offerings *catalog.Offerings; Warnings []string }` 与 `func EvaluateCatalogFreshness(plans *catalog.Plans, offerings *catalog.Offerings, now time.Time, retainedPlanIDs map[string]bool) (CatalogFreshness, error)`）；不修改 `Compute`/`ComputeWithOptions` 契约与数值逻辑，不重实现 T12 检测。CLI 流程固定：加载 snapshot → 由 `--plan` 得 retained plan 集合（无 `--plan` 为全部 plans/offerings 中的 plan）→ `EvaluateCatalogFreshness` → 用返回的 `Offerings` 构造 effective `domain.Input` 供 `ComputeWithOptions` 与 `domain.DetectTraps` 共同使用 → 过滤展示 warnings/JSON。过期 offering 在进入 Compute 与 DetectTraps 前从 effective offerings 中移除：不参与 assignment/eligible/RankRows/RankRowsAll/Sensitivity/burn/verdict/PAYG/`--all`/trap 检测/JSON rows/setups，只由过期 warning 报告；`DetectTraps` 仍扫描 effective input 中全部未过期 offering（含 unrated/promo/train_on_data/unmetered/被质量过滤），T12 检测范围/算法/文案不改。
+- 新鲜度规则（`freshness.go`；日期格式 `YYYY-MM-DD` 按 UTC 解析，非法日期返回错误→exit 1；不修改输入）：
+  - `verified_at` 超过 30 天：对 retained plan 的 plans（`plans.plans` 顺序）与其 offerings（`offerings.offerings` 顺序，含随后过期者）逐一检查；`now.UTC()` 日期减 `verified_at` 日期严格 `> 30` 天（31 天及以上；恰好 30 天不告警）。消息固定：`price data may be stale: plan <PlanID> verified_at <YYYY-MM-DD>`、`price data may be stale: offering <OfferingID> verified_at <YYYY-MM-DD>`；仅 warning、exit 0。
+  - `effective_until` 过期：非 nil 且 `effective_until` 日期严格早于 `now.UTC()` 日期（当天尚未过期）；从 `CatalogFreshness.Offerings` 排除并告警 `offering <OfferingID> expired on <YYYY-MM-DD>; excluded`；仅对 retained plan；`--plan` 子集下其他 plan 的过期 offering 也不进入 effective offerings，但不输出其 warning。
+  - `promo == true && effective_until == nil`：对 retained plan 的 offerings 告警 `offering <OfferingID> is promo; expiry not published`；仍保留在 catalog/既有排除语义中，不自动改变 offer 状态或 T12 offering_flag；与 T12 `offering_flag` 的 promo warning 是两条不同消息、都保留、不互相去重替换。
+  - 警告顺序固定：stale plans（plans 顺序）→ stale offerings（offerings 顺序）→ expired offerings（offerings 顺序）→ promo-no-expiry offerings（offerings 顺序），均按 retained plan 过滤。
+- warnings 合并顺序（T13 更新 T12 既有顺序）：`mergeWarnings(result.Warnings, result.Verdict.Warnings)` → trap messages（effective input 的 `DetectTraps` 经 retained plan 过滤、`appendWarningsUnique`）→ freshness warnings（上列固定顺序）→ CLI quality warnings（默认缺失/空 evidence）→ compare 回落 warning（仅 compare）→ `v01NotAnsweredWarnings()`，全程 `appendWarningsUnique` 去重保首次顺序。人类输出 warnings 区块位置、`Warning: ` 前缀、stdout/stderr、退出码语义不变。共享 fixture 在注入 `2026-12-14T00:00:00Z` 下 `verified_at=2026-12-14`、无 promo/未过期，因此既有 7 份 compare/rank golden 与 `trap_compare.txt`/`trap_rank.txt` 必须保持字节级不变。
+- compare `--json` schema（字段声明顺序固定即输出顺序）：
+  ```json
+  {
+    "schema_version": 1,
+    "generated_at": "2026-12-14T00:00:00Z",
+    "workload": {"version": 1, "time_profile": {"timezone": "Etc/GMT+7", "active_hours": []}, "tasks": [], "quality": {"benchmark": "aa-coding-agent@2.1", "accept_sources": ["independent"]}},
+    "verdict": {
+      "recommended_subscription": "opencode-go",
+      "recommended_subscription_cost_usd": 10.0,
+      "cheapest_overall": "opencode-console",
+      "cheapest_overall_cost_usd": 9.9452,
+      "reason": "cheapest fitting subscription",
+      "warnings": []
+    },
+    "setups": [
+      {
+        "plan": "opencode-go",
+        "actual_cost_usd": 10,
+        "fit": "yes",
+        "fit_scope": "all_checked_limits",
+        "monthly_fit": true,
+        "window_fit": true,
+        "bottleneck": {"window": "30d", "burn_pct": 15.478533, "limit_pct": 100, "ratio": 0.15478533},
+        "assignment": [
+          {"task": "daily", "model": "deepseek-v4.1-flash", "offering": "opencode-go/deepseek-v4.1-flash", "list_cost_usd": 0.005484, "burn_pct": 0.005484, "effective_cost_usd": 0.0005484}
+        ]
+      }
+    ],
+    "warnings": []
+  }
+  ```
+  （示例中 `workload` 仅为结构示意，实际必须完整透传加载的 workload 文档；`reason` 与字符串字段的枚举取值见下。）null/枚举规则：`recommended_subscription` 与其 cost、`cheapest_overall` 与其 cost 各自成对 null；`monthly_fit` 在 PAYG setup 为 null，metered 为 bool；`window_fit` 在 PAYG 或无 peaks 为 null，否则 bool；`bottleneck` 在 domain `Setup.Bottleneck == nil`（PAYG/no_eligible）为 null，否则对象（metered no_peaks 仍为 30d 对象）；`assignment` 始终为数组（无 eligible 时 `[]`，元素按 workload task 顺序），其 `burn_pct` 对 PAYG assignment 为 null、metered 为数值；`setups` 顺序完全沿用 `Result.Setups`；`workload` 为加载的 workload 文档原样序列化（全精度，无额外字段）；不新增 `term` 字段。`verdict.reason` 固定按三元规则：有 recommended_subscription → `"cheapest fitting subscription"`；否则有 cheapest_overall → `"no fitting subscription; cheapest overall fallback"`；否则 `"no feasible setup"`。
+- rank `--json` schema（字段声明顺序固定；rank 退出码保持 0/1，不引入 exit 2）：
+  ```json
+  {
+    "schema_version": 1,
+    "generated_at": "2026-12-14T00:00:00Z",
+    "workload": {"version": 1, "time_profile": {"timezone": "Etc/GMT+7", "active_hours": []}, "tasks": [], "quality": {"benchmark": "aa-coding-agent@2.1", "accept_sources": ["independent"]}},
+    "task": "hard",
+    "quality_floor": "strong",
+    "rows": [
+      {
+        "model": "deepseek-v4.1-flash",
+        "model_name": "DeepSeek V4.1 Flash",
+        "plan": "opencode-go",
+        "offering": "opencode-go/deepseek-v4.1-flash",
+        "list_cost_usd": 0.02118,
+        "burn_pct": 0.02118,
+        "effective_cost_usd": 0.0002118,
+        "quality_band": "standard",
+        "quality_score": 36.8,
+        "quality_harness": "deepseek-harness",
+        "status": "eligible"
+      }
+    ],
+    "sensitivity": [
+      {
+        "task": "hard",
+        "plan": "opencode-go",
+        "excluded": [
+          {
+            "task": "hard",
+            "plan": "opencode-go",
+            "offering": "opencode-go/minimax-m3",
+            "model": "minimax-m3",
+            "model_name": "MiniMax-M3",
+            "reason": "unrated",
+            "list_cost_usd": 0.0456,
+            "burn_pct": 0.076,
+            "effective_cost_usd": 0.0304,
+            "selected_offering": "opencode-go/deepseek-v4.1-flash",
+            "cost_ratio": 7.3,
+            "cost_basis": "burn"
+          }
+        ]
+      }
+    ],
+    "warnings": []
+  }
+  ```
+  （示例中 `workload` 仅为结构示意，实际完整透传；`warnings` 为最终合并后的完整 warnings，文本/顺序同人类输出 Warning 行、无前缀。）rank 细节：`rows` 行集合与人类表格完全一致（默认 eligible；`--all` 用 `RankRowsAll`；`--include-free`/`--allow-training` 仅增加对应状态可见行；domain 顺序不重排）；`burn_pct` 对 PAYG row 为 null，否则数值；`quality_band` 取 `RankRow.QualityBand`，空则 `"unrated"`；`quality_score`、`quality_harness` 保留原值（harness 可为空串）；`status`：eligible 映射为 `"eligible"`，excluded 用 domain 字面值 `unrated|promo|train_on_data|unmetered|below_floor`；`sensitivity` 只含当前 task、`Result.Sensitivity` 中 retained plan 的 entries（domain 顺序；`excluded` 空则 `[]`），candidate 的 `burn_pct` 在 `cost_basis == "list_cost"`（PAYG）时为 null 否则数值，`excluded` 顺序沿用 domain；rank JSON 无 `verdict`/`setups`。
+- JSON 渲染与流/退出码契约：
+  - JSON 用 `encoding/json` Encoder：2 空格缩进、`SetEscapeHTML(false)`、末尾恰一个换行；struct 字段顺序固定；Go map（如 workload peaks）按 encoding/json 键排序；浮点全精度默认编码（不格式化/不舍入）；必填数组空时 `[]`（不输出 null/省略）；可选字段显式 null；无 `term`；无颜色/表格/verdict/explain/`Warning:` 行；数值与人类模式同一计算来源。
+  - `--json` 时 stdout 只有 JSON；`--json --explain` 允许但只输出 JSON（ignore explain）；stderr 只有 `Error: ` 错误。退出码：0 成功（含 warnings）；1 flag/配置/数据/校验错误（此时 stdout 为空，不能输出半截 JSON）；compare 无可行 setup（含 PAYG 缺 eligible Console offering）exit 2 且**先完整写出 JSON**（或人类 mode 的表格/verdict/warnings）再返回 exit 2，两个推荐字段及 cost 均 null；rank 无 exit 2。
+  - `--json` 不改变 `--plan`/`--all`/可见性 flags/`--allow-unrated`/`--quality`/`--config`/`--catalog` 既有语义；JSON `warnings` 包含 T12 trap messages、freshness、CLI quality/空 evidence、compare 回落、v0.1 不答项（rank 无 compare 回落），不含重复项。
+- 校验/错误/退出码边界（核对 SPEC §7，不改已正确实现的行为与文案，除非本票明确）：
+  - 已由 T02/T05/T10/T11 实现的：默认本地 quality 缺失（warning 列路径 + DefaultQuality 全 unrated 继续，`--allow-unrated` 可强制）；显式 `--quality` 缺失/不可读/零字节/缺字段/schema/business 非法/benchmark 非 `aa-coding-agent@2.1` → exit 1 stderr；quality 空 evidence warning；`cache_read: null` 按 input price 计并 warning；bounds/null/zero 校验；unrated/mismatch/variant mismatch/harness 警告；`--task` 缺失/未知列 workload 可用 task 名；`--plan` 未知列 `go|go-plus|payg`；compare 无可行 setup exit 2 且仍输出。T13 负责补测这些分支并仅修复发现的缺口，不重写/削弱既有 warning 文案与退出码。
+  - 未知引用错误加固：`catalog.Snapshot.Validate` 的 unknown plan/model 错误必须附可用值（按字典序升序、逗号+空格分隔），例如 `offering "%s": unknown plan "%s"; available plans: %s`、`offering "%s": unknown model "%s"; available models: %s`（允许相应更新既有精确匹配测试）；workload `peaks.<window>` unknown task 错误附可用 task 名（workload tasks 原顺序或字典序固定一种并在测试锁定，推荐字典序）；unknown quality_floor 错误附可用 band IDs（字典序）；以上均 exit 1、stderr `Error: `、stdout 空；quality evidence 的 model key 不做“必须存在于 catalog”额外校验（保持既有 unrated/未使用语义，不扩大范围）。
+  - `--catalog DIR` 校验：空字符串等同未提供（embedded）；非空缺失任一四文件/读取失败/权限错误/schema 或 business 校验失败/未知引用 → exit 1、stderr `Error: `、含来源 DIR 与具体文件/原因、stdout 空；多余文件忽略；相对/绝对路径直接交由 `os.DirFS`；compare 与 rank 端到端一致；测试用 `t.TempDir()` 复制/合成四文件，绝不改生产 `catalog/`。
+  - 不改 T12 陷阱检测范围/算法/文案/排序（只把有效输入接入比较/输出）；不实现 T14（离线 CI/GoReleaser/发布）；不改 `cmd/quotasim/main.go` 既有 0/1/2 映射；不联网、不新增依赖、不嵌第三方质量分；不改 `internal/catalog` 既有校验规则（除 unknown 错误附可用值）、生产 YAML、共享 `testdata/golden/fixture.yaml`、domain 既有 golden、SPEC/CONTEXT/ADR/docs/AGENTS/tickets；不 `git push`/`git tag`/自行 commit。
+- Fixture/测试/golden 边界与红线：
+  - 默认禁止修改共享 `testdata/golden/fixture.yaml`、`catalog/` 四 YAML、domain 既有 golden、T10–T12 既有 7 份 compare/rank golden 及 `trap_compare.txt`/`trap_rank.txt`；不得沿用 T12 的 golden 修改授权。固定注入 `2026-12-14T00:00:00Z` 后上述 golden 必须全部字节级不变（只新增 T13 文件）。
+  - 显式授权更新既有测试中因 T13 落地必然失效的断言：`internal/cli/trap_test.go` 中 `--json`/`--catalog` 作为 unknown flag 的期望、禁止 stale/expiry/`"schema_version"` 的检查，以及 `internal/cli/rank_test.go` `TestRankWarningsContract` 的 forbidden 列表（移除 stale/expiry，保留 rank 无 compare fallback 断言）；改为断言 T13 新行为（含未触发时仍不伪造 stale/expiry），并相应更新因 unknown 错误附可用值而受影响的 catalog 测试。
+  - 新增 `testdata/golden/t13_*.json` 字节级确定性 JSON snapshot golden 与必要的 `testdata/golden/t13_*.txt` 人类输出 golden；测试使用合成 in-memory/temp fixture（含大 workload、stale 31 天、variant mismatch、promo/expiry、PAYG 缺 Console offering）与 `t.TempDir()` + `t.Setenv("XDG_CONFIG_HOME"/"HOME"/"APPDATA")`（不写真实配置），固定 UTC−7 + `domain.ReferenceWeekMonday()` + 注入 `now`；不得嵌入真实第三方质量分数。
+  - golden #9：合成超大 workload 使 Go/Go Plus blocked、PAYG feasible → human/JSON 中 `recommended_subscription=null`、`cheapest_overall="opencode-console"`；另用合成 snapshot 移除 Console eligible offerings → 无可行 setup，`recommended_subscription=null`、`cheapest_overall=null`，exit 2 且仍打印完整表格/JSON（两场景各自 golden）。
+  - golden #10：注入 now 与合成 `verified_at` 相差 31 天 → `price data may be stale` warning、exit 0；variant mismatch → unrated；JSON snapshot 断言 `fit` 枚举、null 规则、PAYG `monthly_fit`/`window_fit=null`、bottleneck 规则、全精度数字、无 `term`、排序稳定、固定 `generated_at`。
+  - 测试覆盖：compare/rank `--json` 排除人类文本/颜色/`Warning:`、stdout 纯 JSON、exit 0/1/2 各路径、`--json --explain`、无可行 setup JSON；rank JSON rows/status/flags/`--all`/`--plan`/sensitivity null 字段；freshness stale/expired/promo-null 边界（30 vs 31 天、effective_until 当天/前一天、plan 过滤、过期 offering 从 compute/DetectTraps/--all/sensitivity 移除、与 T12 offering_flag 两条并存）；`--catalog` 成功/缺文件/非法/未知引用（compare+rank）；未知 plan/model/task 可用值错误；quality 各分支回归；T01–T12 测试全量通过。
+
+**验收项：**
+- [ ] 新增 `internal/cli/json.go`（显式 snake_case view struct）实现 compare/rank `--json`；compare 顶层 `schema_version/generated_at/workload/verdict/setups/warnings` 与 rank 顶层 `schema_version/generated_at/workload/task/quality_floor/rows/sensitivity/warnings` 字段/顺序/null/枚举/空数组规则完全符合契约；不改 domain 既有类型/计算/排序/推荐/数值
+- [ ] JSON 输出 2 空格缩进、无 HTML 转义、单尾换行、确定性字段与 map 顺序、全精度浮点、无 `term`/颜色/表格/verdict 文本/额外 `Warning:` 行；`--json --explain` 只输出 JSON；stdout/stderr 分流；失败 exit1 无半截 JSON；compare 无可行 setup exit2 仍先打印完整 JSON/表格且推荐字段与 cost 为 null；rank 保持 0/1
+- [ ] `now` 注入到 compare/rank deps（默认 time.Now；测试固定 fixture clock）；`generated_at = now().UTC().Format(RFC3339)`；新增 `internal/domain/freshness.go` 的 `CatalogFreshness`/`EvaluateCatalogFreshness`（不修改输入），CLI 在 compute/DetectTraps 前过滤过期 offerings 并对 retained plan 生成本票规定的 stale/expiry/promo-null warnings；过期 offering 不参与 assignment/eligible/RankRows*/Sensitivity/burn/verdict/--all/trap/JSON；T12 检测范围/算法/文案不变
+- [ ] freshness 边界与文案精确：`verified_at` 严格 >30 天告警（30 天不告警）且仅 warning exit0；`effective_until` 严格早于当前 UTC 日期才过期并排除、当天不排除；`promo && effective_until==nil` 输出 `expiry not published` 警告并与 T12 `offering_flag` 并存；warning 顺序 stale plans→stale offerings→expired→promo-null 且按 retained plan 过滤；合并顺序 domain/verdict→trap→freshness→CLI quality→compare 回落→v0.1 不答项、去重保序；共享 fixture 固定时钟下既有 7 份 golden 与 2 份 trap golden 字节级不变
+- [ ] warning 合并后 JSON 顶层 `warnings` 与人类 `Warning:` 文本/顺序一致（含 T12 trap/quality/回落/v0.1 不答项，rank 无 compare 回落）；compare `verdict.warnings` 仅 `Result.Verdict.Warnings`；compare `verdict.reason` 按三态固定字符串；PAYG `monthly_fit`/`window_fit`/assignment `burn_pct` 为 null、`fit=yes`/`fit_scope=no_limits`；bottleneck null/对象规则；workload 原样透传
+- [ ] rank JSON rows 与人类表格行集合/顺序一致（默认/--all/--include-free/--allow-training/--plan），status eligible→`"eligible"` 其余 domain 字面值，`burn_pct` PAYG/null、`quality_band` 空→`"unrated"`、`quality_harness` 原值；sensitivity 当前 task retained entries 与 candidate 字段/顺序/`burn_pct` list_cost→null 正确；无 `verdict`/`setups`
+- [ ] `--catalog DIR` 在 compare/rank 端到端生效（复用 `LoadSnapshotDir`，四文件齐备与 schema+business 校验、错误含来源路径、空值用嵌入快照、相对/绝对路径、不混合/不联网、与 `--quality`/`--config` 独立）；测试用 `t.TempDir()` 合成 catalog，不改生产 `catalog/`
+- [ ] 校验/错误契约：默认 quality 缺失/空 evidence、显式 quality 缺失/不可读/零字节/非法/benchmark 不符、`cache_read: null`、bounds/null/zero、unrated/mismatch/harness、compare 无可行 setup exit2 等既有行为有测试覆盖且不回归；`--task`/`--plan` 未知列可用值；catalog unknown plan/model 与 workload unknown task / unknown quality_floor 错误附固定排序可用值、exit1 stderr `Error: `、stdout 空；除 unknown 错误附可用值外不改既有校验规则/文案
+- [ ] goldens #9/#10 与测试矩阵：合成场景覆盖超大 workload PAYG feasible（recommended null/cheapest opencode-console）、Console 缺 eligible offering（无可行 setup exit2 仍打印表格/JSON）、31 天 stale exit0、variant mismatch unrated、JSON snapshot 固定 fit/null/全精度/无 term/排序；新增 `testdata/golden/t13_*.json`（及必要 `t13_*.txt`）字节级 golden；更新 T12 失效测试 forbidden 断言并保留未触发不伪造断言；不嵌真实第三方质量分、`t.TempDir()`+`t.Setenv` 重定向、固定 UTC−7/ReferenceWeekMonday/注入 now；T01–T12 全量测试不回归
+- [ ] 红线：未改 `main.go`、`internal/catalog` 除 unknown 错误附可用值外的校验/生产 YAML、`internal/config`、共享 `fixture.yaml`、`catalog/`、domain 既有 golden、T10–T12 既有 golden/trap golden、SPEC/CONTEXT/ADR/docs/AGENTS/tickets；无新依赖、不联网、不 `git push`/tag/commit；`gofmt -l .` 无输出、`go vet ./...`、`go test -count=1 ./...` 通过
+
+### Verification
+
+```bash
+gofmt -l .        # 必须无输出
+go vet ./...
+go test -count=1 ./...
+```
+
+Go 1.27.5 在 `~/.local/bin/go`。收工 Status 按既有格式记录验证输出与独立审查结论。
+
+【图谱引导】本任务含代码结构判断（跨文件/调用关系/影响面）。先用 execute 调 codebase-memory-mcp：`await tools["codebase-memory-mcp"].search_graph({...})`；工具不在可见目录时先 `tools.search({query:"codebase-memory"})` 发现。
+证据档默认 Verify（Scout 仅快速正查；负向/全量/死代码结论必须 check_index_coverage）。
+汇报闸门：结构性结论要么走过图谱调用，要么写明 grep/read 已足够的**具体理由**；无理由裸声明视为未过闸。
 
 ## 离线 CI、GoReleaser 与 v0.1.0 发布就绪
 
