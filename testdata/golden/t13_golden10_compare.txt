@@ -1,0 +1,27 @@
+Verdict: Cheapest point estimate: Console PAYG $9.95. Cheapest fitting subscription: OpenCode Go $10 (monthly 16.7%, 5h 1.2%; monthly is the tightest checked limit).
+
+PLAN          ACTUAL $/MO  FIT  BOTTLENECK     ASSIGNMENT
+Console PAYG  9.95         yes  —              daily=DeepSeek V4.1 Flash, hard=Kimi K3.1 Pro
+OpenCode Go   10           yes  monthly 16.7%  daily=GLM-5.3-Flash, hard=Kimi K3.1 Pro
+Go Plus       40           yes  monthly 7.7%   daily=DeepSeek V4.1 Flash, hard=Kimi K3.1 Pro
+
+Warning: peaks: peak-window checks use a count-only, average-priced estimate
+Warning: score measured in synthetic-ds; may differ from OpenCode
+Warning: offering "opencode-go/deepseek-v4.1-flash" (model "deepseek-v4.1-flash"): quality evidence variant "DeepSeek V4.1 Flash 1017" does not match offering variant "deepseek-v4.1-flash-preview"; treating as unrated
+Warning: score measured in synthetic-kimi; may differ from OpenCode
+Warning: score measured in synthetic-glm; may differ from OpenCode
+Warning: score measured in synthetic-glm-flash; may differ from OpenCode
+Warning: sticker vs burn: GLM-5.3-Flash (opencode-go, hard) has lower list $0.0208 than DeepSeek V4.1 Flash $0.0212 but higher burn/effective unit cost: 0.0347% vs 0.0212%, 1.6368× higher
+Warning: dominated offering: MiniMax-M3 (opencode-go) is dominated by DeepSeek V4.1 Flash by time-weighted list cost, allowance, and quality band across all task profiles; kept in catalog
+Warning: Go Plus unit value: DeepSeek V4.1 Flash Go Plus unit allowance is 0.5× Go ($5 vs $10 per plan dollar; allowance $200 vs $100)
+Warning: Go Plus unit value: GLM-5.3 Go Plus unit allowance is 0.5× Go ($10 vs $20 per plan dollar; allowance $400 vs $200)
+Warning: Go Plus unit value: Kimi K3.1 Pro Go Plus unit allowance is 0.5× Go ($3 vs $6 per plan dollar; allowance $120 vs $60)
+Warning: price data may be stale: plan opencode-go verified_at 2026-11-13
+Warning: price data may be stale: offering opencode-go/deepseek-v4.1-flash verified_at 2026-11-13
+Warning: price data may be stale: offering opencode-go-plus/deepseek-v4.1-flash verified_at 2026-11-13
+Warning: Ollama is not answered in v0.1 (deferred to v0.2)
+Warning: annual terms are not answered in v0.1 (deferred to v0.2)
+Warning: payg overflow is not answered in v0.1 (deferred to v0.2)
+Warning: Go Teams is not answered in v0.1 (deferred to v0.2)
+Warning: multi-source quality is not answered in v0.1 (deferred to v0.2)
+Warning: catalog-sync is not answered in v0.1 (deferred to v0.2)

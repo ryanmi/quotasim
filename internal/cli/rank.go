@@ -6,6 +6,7 @@ import (
 	"io"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/spf13/cobra"
 
@@ -37,29 +38,35 @@ multi-source quality, and catalog-sync.`
 type rankOptions struct {
 	task          string
 	plan          string
+	jsonOutput    bool
 	all           bool
 	includeFree   bool
 	allowTraining bool
 	allowUnrated  bool
+	catalog       string
 	quality       string
 	config        string
 }
 
 type rankDeps struct {
 	loadSnapshot        func() (*catalog.Snapshot, error)
+	loadCatalogDir      func(dir string) (*catalog.Snapshot, error)
 	loadWorkload        func(path string) (*catalog.Workload, error)
 	loadQuality         func(path string) (*catalog.Quality, error)
 	defaultWorkloadPath func() (string, error)
 	defaultQualityPath  func() (string, error)
+	now                 func() time.Time
 }
 
 func defaultRankDeps() rankDeps {
 	return rankDeps{
 		loadSnapshot:        catalog.LoadEmbeddedSnapshot,
+		loadCatalogDir:      catalog.LoadSnapshotDir,
 		loadWorkload:        loadWorkloadFile,
 		loadQuality:         catalog.LoadQualityFile,
 		defaultWorkloadPath: config.DefaultWorkloadPath,
 		defaultQualityPath:  config.DefaultQualityPath,
+		now:                 time.Now,
 	}
 }
 
@@ -93,10 +100,12 @@ func newRankCmd(deps rankDeps) *cobra.Command {
 	}
 	cmd.Flags().StringVar(&opts.task, "task", "", "task type from the workload (required)")
 	cmd.Flags().StringVar(&opts.plan, "plan", "", "restrict to one plan: go, go-plus, payg")
+	cmd.Flags().BoolVar(&opts.jsonOutput, "json", false, "output stable JSON instead of human-readable text")
 	cmd.Flags().BoolVar(&opts.all, "all", false, "show all offerings with a STATUS column")
 	cmd.Flags().BoolVar(&opts.includeFree, "include-free", false, "also show promo and unmetered offerings in the table")
 	cmd.Flags().BoolVar(&opts.allowTraining, "allow-training", false, "also show train_on_data offerings in the table")
 	cmd.Flags().BoolVar(&opts.allowUnrated, "allow-unrated", false, "allow unrated offerings into the ranking and mark them unrated")
+	cmd.Flags().StringVar(&opts.catalog, "catalog", "", "catalog snapshot directory overriding the embedded snapshot")
 	cmd.Flags().StringVar(&opts.quality, "quality", "", "local quality evidence file (default: user config directory)")
 	cmd.Flags().StringVar(&opts.config, "config", "", "workload YAML file (default: user config directory)")
 	cmd.SetFlagErrorFunc(func(c *cobra.Command, err error) error {
@@ -116,9 +125,16 @@ func runRank(cmd *cobra.Command, opts rankOptions, deps rankDeps) error {
 		planID = mapped
 	}
 
-	snapshot, err := deps.loadSnapshot()
+	snapshot, err := loadCommandSnapshot(opts.catalog, deps.loadSnapshot, deps.loadCatalogDir)
 	if err != nil {
-		return fmt.Errorf("load catalog snapshot: %w", err)
+		return err
+	}
+
+	retained := retainedPlanIDs(snapshot.Plans, snapshot.Offerings, planID)
+	now := commandNow(deps.now)
+	freshness, err := domain.EvaluateCatalogFreshness(snapshot.Plans, snapshot.Offerings, now, retained)
+	if err != nil {
+		return fmt.Errorf("evaluate catalog freshness: %w", err)
 	}
 
 	workload, err := loadCommandWorkload(opts.config, deps.defaultWorkloadPath, deps.loadWorkload)
@@ -142,7 +158,7 @@ func runRank(cmd *cobra.Command, opts rankOptions, deps rankDeps) error {
 	input := domain.Input{
 		Plans:     snapshot.Plans,
 		Models:    snapshot.Models,
-		Offerings: snapshot.Offerings,
+		Offerings: freshness.Offerings,
 		Quality:   quality,
 		Workload:  workload,
 	}
@@ -151,14 +167,25 @@ func runRank(cmd *cobra.Command, opts rankOptions, deps rankDeps) error {
 		return fmt.Errorf("compute ranking: %w", err)
 	}
 
-	retained := retainedPlanIDs(snapshot.Plans, snapshot.Offerings, planID)
 	trapWarnings := filterTrapWarnings(domain.DetectTraps(input), retained)
 	warnings := mergeWarnings(result.Warnings, result.Verdict.Warnings)
 	warnings = appendWarningsUnique(warnings, trapWarnings)
+	warnings = appendWarningsUnique(warnings, freshness.Warnings)
 	warnings = appendWarningsUnique(warnings, cliWarnings)
 	warnings = appendWarningsUnique(warnings, v01NotAnsweredWarnings())
 
 	out := cmd.OutOrStdout()
+	if opts.jsonOutput {
+		rows := selectRankRows(result, task.Name, opts)
+		if err := writeRankJSON(
+			out, result, workload, task, rows, retained,
+			paygPlanSet(snapshot.Plans), now, warnings,
+		); err != nil {
+			return fmt.Errorf("write JSON output: %w", err)
+		}
+		return nil
+	}
+
 	fmt.Fprintf(out, "TASK %s — quality floor: %s (AA Coding Agent Index 2.1)\n",
 		task.Name, task.QualityFloor)
 	fmt.Fprintln(out)

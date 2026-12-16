@@ -112,6 +112,9 @@ func syntheticTrapFixture(t *testing.T) fixtureData {
 		{ID: "unmetered-model", Name: "Unmetered Model", Vendor: "Synthetic"},
 	}}
 	ptr := func(value float64) *float64 { return &value }
+	promoUntil := "2026-12-31"
+	promoOffering := syntheticTrapOffering("opencode-console/promo-offering", "promo-model", "opencode-console", 1, nil, true, true)
+	promoOffering.EffectiveUntil = &promoUntil
 	offerings := &catalog.Offerings{Offerings: []catalog.Offering{
 		syntheticTrapOffering("opencode-go/same-low", "same-low", "opencode-go", 1, ptr(30), false, false),
 		syntheticTrapOffering("opencode-go/same-high", "same-high", "opencode-go", 1, ptr(120), false, false),
@@ -122,7 +125,7 @@ func syntheticTrapFixture(t *testing.T) fixtureData {
 		syntheticTrapOffering("opencode-go/unmetered-offering", "unmetered-model", "opencode-go", 1, nil, false, false),
 		syntheticTrapOffering("opencode-go-plus/same-low", "same-low", "opencode-go-plus", 1, ptr(60), false, false),
 		syntheticTrapOffering("opencode-console/console-normal", "console-normal", "opencode-console", 1, nil, false, false),
-		syntheticTrapOffering("opencode-console/promo-offering", "promo-model", "opencode-console", 1, nil, true, true),
+		promoOffering,
 		syntheticTrapOffering("opencode-console/train-offering", "train-model", "opencode-console", 1, nil, false, true),
 	}}
 	quality := &catalog.Quality{
@@ -448,31 +451,49 @@ func TestTrapCLIExitCodesAndUnimplementedChecks(t *testing.T) {
 		if stderr != "" || !strings.Contains(stdout, "Warning: dominated offering:") {
 			t.Errorf("rank exit0 output missing warnings: stderr=%q\n%s", stderr, stdout)
 		}
-		_, _, err = runRankForTest(t, fixtureRankDeps(f), "--task", "hard", "--json")
+		_, _, err = runRankForTest(t, fixtureRankDeps(f), "--task", "hard", "--bogus")
 		requireExitCode(t, err, 1)
 	})
 
-	t.Run("json and catalog flags remain unimplemented", func(t *testing.T) {
-		writeDefaultFixtureFiles(t, f, f.workload, f.qualityYAML(t, ""))
-		dir := t.TempDir()
-		cases := [][]string{
-			{"compare", "--json"},
-			{"rank", "--task", "hard", "--json"},
-			{"compare", "--catalog", dir},
+	t.Run("json and catalog flags implemented", func(t *testing.T) {
+		valid := loadFixtureData(t)
+		writeDefaultFixtureFiles(t, valid, valid.workload, valid.qualityYAML(t, ""))
+		dir := writeCatalogDir(t, valid.snapshot)
+		cases := []struct {
+			name string
+			run  func() (string, string, error)
+		}{
+			{"compare json", func() (string, string, error) {
+				return runCompareForTest(t, fixtureDeps(valid), "--json")
+			}},
+			{"rank json", func() (string, string, error) {
+				return runRankForTest(t, fixtureRankDeps(valid), "--task", "hard", "--json")
+			}},
+			{"compare catalog", func() (string, string, error) {
+				return runCompareForTest(t, fixtureDeps(valid), "--catalog", dir)
+			}},
+			{"rank catalog", func() (string, string, error) {
+				return runRankForTest(t, fixtureRankDeps(valid), "--task", "hard", "--catalog", dir)
+			}},
 		}
-		for _, args := range cases {
-			stdout, stderr, err := runCli(t, "", args...)
-			requireExitCode(t, err, 1)
-			if stdout != "" {
-				t.Errorf("%v stdout = %q, want empty", args, stdout)
+		for _, tc := range cases {
+			stdout, stderr, err := tc.run()
+			requireExitCode(t, err, 0)
+			if stderr != "" {
+				t.Errorf("%s stderr = %q, want empty", tc.name, stderr)
 			}
-			if !strings.Contains(stderr, "Error:") {
-				t.Errorf("%v stderr = %q, want Error prefix", args, stderr)
+			if stdout == "" {
+				t.Errorf("%s stdout is empty", tc.name)
 			}
+		}
+		jsonOut, jsonErr, err := runCompareForTest(t, fixtureDeps(valid), "--json")
+		requireExitCode(t, err, 0)
+		if jsonErr != "" || !json.Valid([]byte(jsonOut)) {
+			t.Errorf("compare --json invalid: stderr=%q\n%s", jsonErr, jsonOut)
 		}
 	})
 
-	t.Run("no stale expiry or json fabrication in human output", func(t *testing.T) {
+	t.Run("freshness warnings coexist with trap warnings in human output", func(t *testing.T) {
 		modified := f
 		snapshot := *f.snapshot
 		offerings := append([]catalog.Offering(nil), snapshot.Offerings.Offerings...)
@@ -490,14 +511,17 @@ func TestTrapCLIExitCodesAndUnimplementedChecks(t *testing.T) {
 		if stderr != "" {
 			t.Errorf("stderr = %q, want empty", stderr)
 		}
-		for _, forbidden := range []string{
-			"price data may be stale",
-			"expiry not published",
-			"\"schema_version\"",
+		for _, want := range []string{
+			"Warning: price data may be stale: offering opencode-console/promo-offering verified_at 2020-01-01",
+			"Warning: offering opencode-console/promo-offering is promo; expiry not published",
+			"Warning: offering flag: opencode-console/promo-offering (Promo Model) is promo; excluded from automatic assignment",
 		} {
-			if strings.Contains(stdout, forbidden) {
-				t.Errorf("unexpected T12/T13 output %q:\n%s", forbidden, stdout)
+			if !strings.Contains(stdout, want) {
+				t.Errorf("human output missing %q\n%s", want, stdout)
 			}
+		}
+		if strings.Contains(stdout, "\"schema_version\"") {
+			t.Errorf("human output contains JSON schema_version:\n%s", stdout)
 		}
 	})
 }

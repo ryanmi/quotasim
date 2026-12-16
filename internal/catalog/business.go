@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"sort"
 	"strconv"
+	"strings"
 )
 
 const (
@@ -286,6 +287,13 @@ func (w *Workload) Validate() error {
 	}
 
 	if w.Peaks != nil {
+		taskNames := make([]string, 0, len(w.Tasks))
+		for _, task := range w.Tasks {
+			taskNames = append(taskNames, task.Name)
+		}
+		sort.Strings(taskNames)
+		availableTasks := strings.Join(taskNames, ", ")
+
 		windows := []struct {
 			name   string
 			counts map[string]int
@@ -297,7 +305,8 @@ func (w *Workload) Validate() error {
 			for taskName, count := range window.counts {
 				task, ok := tasksByName[taskName]
 				if !ok {
-					return fmt.Errorf("peaks.%s: unknown task %q", window.name, taskName)
+					return fmt.Errorf("peaks.%s: unknown task %q; available tasks: %s",
+						window.name, taskName, availableTasks)
 				}
 				if count < 0 {
 					return fmt.Errorf("peaks.%s.%s: count must be >= 0", window.name, taskName)

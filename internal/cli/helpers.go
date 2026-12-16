@@ -7,6 +7,7 @@ import (
 	"io/fs"
 	"os"
 	"strings"
+	"time"
 	"unicode/utf8"
 
 	"quotasim/internal/catalog"
@@ -50,6 +51,38 @@ func mapPlanFlag(value string) (string, error) {
 	default:
 		return "", fmt.Errorf("unknown plan %q: choose one of go|go-plus|payg", value)
 	}
+}
+
+func loadCommandSnapshot(
+	catalogDir string,
+	loadEmbedded func() (*catalog.Snapshot, error),
+	loadDir func(string) (*catalog.Snapshot, error),
+) (*catalog.Snapshot, error) {
+	if loadEmbedded == nil {
+		loadEmbedded = catalog.LoadEmbeddedSnapshot
+	}
+	if loadDir == nil {
+		loadDir = catalog.LoadSnapshotDir
+	}
+	if catalogDir != "" {
+		snapshot, err := loadDir(catalogDir)
+		if err != nil {
+			return nil, fmt.Errorf("load catalog snapshot from %s: %w", catalogDir, err)
+		}
+		return snapshot, nil
+	}
+	snapshot, err := loadEmbedded()
+	if err != nil {
+		return nil, fmt.Errorf("load catalog snapshot: %w", err)
+	}
+	return snapshot, nil
+}
+
+func commandNow(now func() time.Time) time.Time {
+	if now == nil {
+		return time.Now()
+	}
+	return now()
 }
 
 func loadWorkloadFile(path string) (*catalog.Workload, error) {

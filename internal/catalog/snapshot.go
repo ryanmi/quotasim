@@ -5,6 +5,8 @@ import (
 	"fmt"
 	"io/fs"
 	"os"
+	"sort"
+	"strings"
 
 	embeddedcatalog "quotasim/catalog"
 )
@@ -145,20 +147,32 @@ func (s *Snapshot) Validate() error {
 	}
 
 	plansByID := make(map[string]Plan, len(s.Plans.Plans))
+	planIDs := make([]string, 0, len(s.Plans.Plans))
 	for _, plan := range s.Plans.Plans {
 		plansByID[plan.ID] = plan
+		planIDs = append(planIDs, plan.ID)
 	}
+	sort.Strings(planIDs)
+	availablePlans := strings.Join(planIDs, ", ")
+
 	modelsByID := make(map[string]Model, len(s.Models.Models))
+	modelIDs := make([]string, 0, len(s.Models.Models))
 	for _, model := range s.Models.Models {
 		modelsByID[model.ID] = model
+		modelIDs = append(modelIDs, model.ID)
 	}
+	sort.Strings(modelIDs)
+	availableModels := strings.Join(modelIDs, ", ")
+
 	for _, offering := range s.Offerings.Offerings {
 		plan, ok := plansByID[offering.Plan]
 		if !ok {
-			return fmt.Errorf("offering %q: unknown plan %q", offering.ID, offering.Plan)
+			return fmt.Errorf("offering %q: unknown plan %q; available plans: %s",
+				offering.ID, offering.Plan, availablePlans)
 		}
 		if _, ok := modelsByID[offering.Model]; !ok {
-			return fmt.Errorf("offering %q: unknown model %q", offering.ID, offering.Model)
+			return fmt.Errorf("offering %q: unknown model %q; available models: %s",
+				offering.ID, offering.Model, availableModels)
 		}
 		if plan.Meter == nil && offering.AllowanceUSD != nil {
 			return fmt.Errorf("offering %q: PAYG plan %q must have allowance_usd null", offering.ID, plan.ID)

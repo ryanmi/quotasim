@@ -1,0 +1,183 @@
+{
+  "schema_version": 1,
+  "generated_at": "2026-12-14T00:00:00Z",
+  "workload": {
+    "version": 1,
+    "time_profile": {
+      "timezone": "Etc/GMT+7",
+      "active_hours": [
+        {
+          "days": [
+            "mon",
+            "tue",
+            "wed",
+            "thu",
+            "fri"
+          ],
+          "start": "09:00",
+          "end": "18:00"
+        }
+      ]
+    },
+    "tasks": [
+      {
+        "name": "daily",
+        "per_month": 30000,
+        "input_tokens": 40000,
+        "output_tokens": 6000,
+        "cache_hit_rate": 0.7,
+        "quality_floor": "standard"
+      },
+      {
+        "name": "hard",
+        "per_month": 2500,
+        "input_tokens": 120000,
+        "output_tokens": 20000,
+        "cache_hit_rate": 0.5,
+        "quality_floor": "strong"
+      }
+    ],
+    "quality": {
+      "benchmark": "aa-coding-agent@2.1",
+      "accept_sources": [
+        "independent"
+      ]
+    },
+    "peaks": {
+      "five_hours": {
+        "daily": 12,
+        "hard": 2
+      },
+      "week": {
+        "daily": 90,
+        "hard": 8
+      }
+    }
+  },
+  "verdict": {
+    "recommended_subscription": null,
+    "recommended_subscription_cost_usd": null,
+    "cheapest_overall": "opencode-console",
+    "cheapest_overall_cost_usd": 994.52,
+    "reason": "no fitting subscription; cheapest overall fallback",
+    "warnings": [
+      "peaks: peak-window checks use a count-only, average-priced estimate",
+      "score measured in synthetic-ds; may differ from OpenCode",
+      "score measured in synthetic-kimi; may differ from OpenCode",
+      "score measured in synthetic-glm; may differ from OpenCode",
+      "score measured in synthetic-glm-flash; may differ from OpenCode"
+    ]
+  },
+  "setups": [
+    {
+      "plan": "opencode-go",
+      "actual_cost_usd": 10,
+      "fit": "no",
+      "fit_scope": "blocked",
+      "monthly_fit": false,
+      "window_fit": true,
+      "bottleneck": {
+        "window": "30d",
+        "burn_pct": 1547.8533333333332,
+        "limit_pct": 100,
+        "ratio": 15.478533333333333
+      },
+      "assignment": [
+        {
+          "task": "daily",
+          "model": "deepseek-v4.1-flash",
+          "offering": "opencode-go/deepseek-v4.1-flash",
+          "list_cost_usd": 0.005484,
+          "burn_pct": 0.005484,
+          "effective_cost_usd": 0.0005484
+        },
+        {
+          "task": "hard",
+          "model": "kimi-k3.1-pro",
+          "offering": "opencode-go/kimi-k3.1-pro",
+          "list_cost_usd": 0.332,
+          "burn_pct": 0.5533333333333333,
+          "effective_cost_usd": 0.05533333333333334
+        }
+      ]
+    },
+    {
+      "plan": "opencode-go-plus",
+      "actual_cost_usd": 40,
+      "fit": "no",
+      "fit_scope": "blocked",
+      "monthly_fit": false,
+      "window_fit": true,
+      "bottleneck": {
+        "window": "30d",
+        "burn_pct": 773.9266666666666,
+        "limit_pct": 100,
+        "ratio": 7.7392666666666665
+      },
+      "assignment": [
+        {
+          "task": "daily",
+          "model": "deepseek-v4.1-flash",
+          "offering": "opencode-go-plus/deepseek-v4.1-flash",
+          "list_cost_usd": 0.005484,
+          "burn_pct": 0.002742,
+          "effective_cost_usd": 0.0010968
+        },
+        {
+          "task": "hard",
+          "model": "kimi-k3.1-pro",
+          "offering": "opencode-go-plus/kimi-k3.1-pro",
+          "list_cost_usd": 0.332,
+          "burn_pct": 0.27666666666666667,
+          "effective_cost_usd": 0.11066666666666668
+        }
+      ]
+    },
+    {
+      "plan": "opencode-console",
+      "actual_cost_usd": 994.52,
+      "fit": "yes",
+      "fit_scope": "no_limits",
+      "monthly_fit": null,
+      "window_fit": null,
+      "bottleneck": null,
+      "assignment": [
+        {
+          "task": "daily",
+          "model": "deepseek-v4.1-flash",
+          "offering": "opencode-console/deepseek-v4.1-flash",
+          "list_cost_usd": 0.005484,
+          "burn_pct": null,
+          "effective_cost_usd": 0.005484
+        },
+        {
+          "task": "hard",
+          "model": "kimi-k3.1-pro",
+          "offering": "opencode-console/kimi-k3.1-pro",
+          "list_cost_usd": 0.332,
+          "burn_pct": null,
+          "effective_cost_usd": 0.332
+        }
+      ]
+    }
+  ],
+  "warnings": [
+    "peaks: peak-window checks use a count-only, average-priced estimate",
+    "score measured in synthetic-ds; may differ from OpenCode",
+    "score measured in synthetic-kimi; may differ from OpenCode",
+    "score measured in synthetic-glm; may differ from OpenCode",
+    "score measured in synthetic-glm-flash; may differ from OpenCode",
+    "sticker vs burn: GLM-5.3-Flash (opencode-go, hard) has lower list $0.0208 than DeepSeek V4.1 Flash $0.0212 but higher burn/effective unit cost: 0.0347% vs 0.0212%, 1.6368× higher",
+    "dominated offering: MiniMax-M3 (opencode-go) is dominated by DeepSeek V4.1 Flash by time-weighted list cost, allowance, and quality band across all task profiles; kept in catalog",
+    "Go Plus unit value: DeepSeek V4.1 Flash Go Plus unit allowance is 0.5× Go ($5 vs $10 per plan dollar; allowance $200 vs $100)",
+    "Go Plus unit value: GLM-5.3 Go Plus unit allowance is 0.5× Go ($10 vs $20 per plan dollar; allowance $400 vs $200)",
+    "Go Plus unit value: Kimi K3.1 Pro Go Plus unit allowance is 0.5× Go ($3 vs $6 per plan dollar; allowance $120 vs $60)",
+    "no fitting subscription; primary recommendation falls back to cheapest overall: Console PAYG",
+    "Ollama is not answered in v0.1 (deferred to v0.2)",
+    "annual terms are not answered in v0.1 (deferred to v0.2)",
+    "payg overflow is not answered in v0.1 (deferred to v0.2)",
+    "Go Teams is not answered in v0.1 (deferred to v0.2)",
+    "multi-source quality is not answered in v0.1 (deferred to v0.2)",
+    "catalog-sync is not answered in v0.1 (deferred to v0.2)"
+  ]
+}

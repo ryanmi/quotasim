@@ -6,6 +6,8 @@ import (
 	"errors"
 	"fmt"
 	"math"
+	"sort"
+	"strings"
 	"time"
 	"unicode/utf8"
 
@@ -188,12 +190,17 @@ func ComputeWithOptions(in Input, opts ComputeOptions) (*Result, error) {
 	}
 
 	floorIndex := make(map[string]int, len(in.Quality.Bands))
+	bandIDs := make([]string, 0, len(in.Quality.Bands))
 	for i, band := range in.Quality.Bands {
 		floorIndex[band.ID] = i
+		bandIDs = append(bandIDs, band.ID)
 	}
+	sort.Strings(bandIDs)
+	availableBands := strings.Join(bandIDs, ", ")
 	for _, task := range in.Workload.Tasks {
 		if _, ok := floorIndex[task.QualityFloor]; !ok {
-			return nil, fmt.Errorf("task %q: unknown quality_floor %q", task.Name, task.QualityFloor)
+			return nil, fmt.Errorf("task %q: unknown quality_floor %q; available bands: %s",
+				task.Name, task.QualityFloor, availableBands)
 		}
 	}
 

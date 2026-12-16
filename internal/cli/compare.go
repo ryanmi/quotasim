@@ -8,6 +8,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/spf13/cobra"
 
@@ -32,29 +33,35 @@ multi-source quality, and catalog-sync.`
 
 type compareOptions struct {
 	plan          string
+	jsonOutput    bool
 	explain       bool
 	includeFree   bool
 	allowTraining bool
 	allowUnrated  bool
+	catalog       string
 	quality       string
 	config        string
 }
 
 type compareDeps struct {
 	loadSnapshot        func() (*catalog.Snapshot, error)
+	loadCatalogDir      func(dir string) (*catalog.Snapshot, error)
 	loadWorkload        func(path string) (*catalog.Workload, error)
 	loadQuality         func(path string) (*catalog.Quality, error)
 	defaultWorkloadPath func() (string, error)
 	defaultQualityPath  func() (string, error)
+	now                 func() time.Time
 }
 
 func defaultCompareDeps() compareDeps {
 	return compareDeps{
 		loadSnapshot:        catalog.LoadEmbeddedSnapshot,
+		loadCatalogDir:      catalog.LoadSnapshotDir,
 		loadWorkload:        loadWorkloadFile,
 		loadQuality:         catalog.LoadQualityFile,
 		defaultWorkloadPath: config.DefaultWorkloadPath,
 		defaultQualityPath:  config.DefaultQualityPath,
+		now:                 time.Now,
 	}
 }
 
@@ -90,10 +97,12 @@ func newCompareCmd(deps compareDeps) *cobra.Command {
 		},
 	}
 	cmd.Flags().StringVar(&opts.plan, "plan", "", "restrict to one plan: go, go-plus, payg")
+	cmd.Flags().BoolVar(&opts.jsonOutput, "json", false, "output stable JSON instead of human-readable text")
 	cmd.Flags().BoolVar(&opts.explain, "explain", false, "expand per-task costs, time weighting, and selected quality evidence")
 	cmd.Flags().BoolVar(&opts.includeFree, "include-free", false, "accepted for compatibility; does not change compare output")
 	cmd.Flags().BoolVar(&opts.allowTraining, "allow-training", false, "accepted for compatibility; does not change compare output")
 	cmd.Flags().BoolVar(&opts.allowUnrated, "allow-unrated", false, "allow unrated offerings into assignments and mark them unrated")
+	cmd.Flags().StringVar(&opts.catalog, "catalog", "", "catalog snapshot directory overriding the embedded snapshot")
 	cmd.Flags().StringVar(&opts.quality, "quality", "", "local quality evidence file (default: user config directory)")
 	cmd.Flags().StringVar(&opts.config, "config", "", "workload YAML file (default: user config directory)")
 	cmd.SetFlagErrorFunc(func(c *cobra.Command, err error) error {
@@ -113,9 +122,16 @@ func runCompare(cmd *cobra.Command, opts compareOptions, deps compareDeps) error
 		planID = mapped
 	}
 
-	snapshot, err := deps.loadSnapshot()
+	snapshot, err := loadCommandSnapshot(opts.catalog, deps.loadSnapshot, deps.loadCatalogDir)
 	if err != nil {
-		return fmt.Errorf("load catalog snapshot: %w", err)
+		return err
+	}
+
+	retained := retainedPlanIDs(snapshot.Plans, snapshot.Offerings, planID)
+	now := commandNow(deps.now)
+	freshness, err := domain.EvaluateCatalogFreshness(snapshot.Plans, snapshot.Offerings, now, retained)
+	if err != nil {
+		return fmt.Errorf("evaluate catalog freshness: %w", err)
 	}
 
 	workload, err := loadCommandWorkload(opts.config, deps.defaultWorkloadPath, deps.loadWorkload)
@@ -135,7 +151,7 @@ func runCompare(cmd *cobra.Command, opts compareOptions, deps compareDeps) error
 	input := domain.Input{
 		Plans:     snapshot.Plans,
 		Models:    snapshot.Models,
-		Offerings: snapshot.Offerings,
+		Offerings: freshness.Offerings,
 		Quality:   quality,
 		Workload:  workload,
 	}
@@ -144,10 +160,10 @@ func runCompare(cmd *cobra.Command, opts compareOptions, deps compareDeps) error
 		return fmt.Errorf("compute comparison: %w", err)
 	}
 
-	retained := retainedPlanIDs(snapshot.Plans, snapshot.Offerings, planID)
 	trapWarnings := filterTrapWarnings(domain.DetectTraps(input), retained)
 	warnings := mergeWarnings(result.Warnings, result.Verdict.Warnings)
 	warnings = appendWarningsUnique(warnings, trapWarnings)
+	warnings = appendWarningsUnique(warnings, freshness.Warnings)
 	warnings = appendWarningsUnique(warnings, cliWarnings)
 	if result.Verdict.RecommendedSubscription == nil && result.Verdict.CheapestOverall != nil {
 		warnings = appendWarningsUnique(warnings, []string{fmt.Sprintf(
@@ -157,19 +173,25 @@ func runCompare(cmd *cobra.Command, opts compareOptions, deps compareDeps) error
 	warnings = appendWarningsUnique(warnings, v01NotAnsweredWarnings())
 
 	out := cmd.OutOrStdout()
-	renderVerdict(out, result)
-	fmt.Fprintln(out)
-	renderCompareTable(out, result, workload)
-	if opts.explain {
-		fmt.Fprintln(out)
-		if err := renderExplain(out, result, workload, snapshot.Offerings); err != nil {
-			return err
+	if opts.jsonOutput {
+		if err := writeCompareJSON(out, result, workload, now, warnings); err != nil {
+			return fmt.Errorf("write JSON output: %w", err)
 		}
-	}
-	if len(warnings) > 0 {
+	} else {
+		renderVerdict(out, result)
 		fmt.Fprintln(out)
-		for _, warning := range warnings {
-			fmt.Fprintf(out, "Warning: %s\n", warning)
+		renderCompareTable(out, result, workload)
+		if opts.explain {
+			fmt.Fprintln(out)
+			if err := renderExplain(out, result, workload, freshness.Offerings); err != nil {
+				return err
+			}
+		}
+		if len(warnings) > 0 {
+			fmt.Fprintln(out)
+			for _, warning := range warnings {
+				fmt.Fprintf(out, "Warning: %s\n", warning)
+			}
 		}
 	}
 

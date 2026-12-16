@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"gopkg.in/yaml.v3"
 
@@ -91,11 +92,17 @@ func (f fixtureData) qualityYAML(t *testing.T, removeModel string) []byte {
 	return data
 }
 
+func fixtureNow() time.Time {
+	return time.Date(2026, time.December, 14, 0, 0, 0, 0, time.UTC)
+}
+
 func fixtureDeps(f fixtureData) compareDeps {
 	deps := defaultCompareDeps()
 	deps.loadSnapshot = func() (*catalog.Snapshot, error) {
 		return f.snapshot, nil
 	}
+	deps.now = fixtureNow
+	deps.loadCatalogDir = catalog.LoadSnapshotDir
 	return deps
 }
 

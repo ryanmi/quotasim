@@ -1,0 +1,358 @@
+{
+  "schema_version": 1,
+  "generated_at": "2026-12-14T00:00:00Z",
+  "workload": {
+    "version": 1,
+    "time_profile": {
+      "timezone": "Etc/GMT+7",
+      "active_hours": [
+        {
+          "days": [
+            "mon",
+            "tue",
+            "wed",
+            "thu",
+            "fri"
+          ],
+          "start": "09:00",
+          "end": "18:00"
+        }
+      ]
+    },
+    "tasks": [
+      {
+        "name": "daily",
+        "per_month": 300,
+        "input_tokens": 40000,
+        "output_tokens": 6000,
+        "cache_hit_rate": 0.7,
+        "quality_floor": "standard"
+      },
+      {
+        "name": "hard",
+        "per_month": 25,
+        "input_tokens": 120000,
+        "output_tokens": 20000,
+        "cache_hit_rate": 0.5,
+        "quality_floor": "strong"
+      }
+    ],
+    "quality": {
+      "benchmark": "aa-coding-agent@2.1",
+      "accept_sources": [
+        "independent"
+      ]
+    },
+    "peaks": {
+      "five_hours": {
+        "daily": 12,
+        "hard": 2
+      },
+      "week": {
+        "daily": 90,
+        "hard": 8
+      }
+    }
+  },
+  "task": "hard",
+  "quality_floor": "strong",
+  "rows": [
+    {
+      "model": "deepseek-v4.1-flash",
+      "model_name": "DeepSeek V4.1 Flash",
+      "plan": "opencode-go",
+      "offering": "opencode-go/deepseek-v4.1-flash",
+      "list_cost_usd": 0.02118,
+      "burn_pct": 0.02118,
+      "effective_cost_usd": 0.002118,
+      "quality_band": "unrated",
+      "quality_score": 0,
+      "quality_harness": "synthetic-ds",
+      "status": "unrated"
+    },
+    {
+      "model": "glm-5.3-flash",
+      "model_name": "GLM-5.3-Flash",
+      "plan": "opencode-go",
+      "offering": "opencode-go/glm-5.3-flash",
+      "list_cost_usd": 0.0208,
+      "burn_pct": 0.034666666666666665,
+      "effective_cost_usd": 0.0034666666666666665,
+      "quality_band": "standard",
+      "quality_score": 32,
+      "quality_harness": "synthetic-glm-flash",
+      "status": "below_floor"
+    },
+    {
+      "model": "deepseek-v4.1-flash",
+      "model_name": "DeepSeek V4.1 Flash",
+      "plan": "opencode-go-plus",
+      "offering": "opencode-go-plus/deepseek-v4.1-flash",
+      "list_cost_usd": 0.02118,
+      "burn_pct": 0.01059,
+      "effective_cost_usd": 0.004236,
+      "quality_band": "standard",
+      "quality_score": 33.5,
+      "quality_harness": "synthetic-ds",
+      "status": "below_floor"
+    },
+    {
+      "model": "minimax-m3",
+      "model_name": "MiniMax-M3",
+      "plan": "opencode-go",
+      "offering": "opencode-go/minimax-m3",
+      "list_cost_usd": 0.0456,
+      "burn_pct": 0.076,
+      "effective_cost_usd": 0.007600000000000001,
+      "quality_band": "unrated",
+      "quality_score": 0,
+      "quality_harness": "",
+      "status": "unrated"
+    },
+    {
+      "model": "glm-5.3",
+      "model_name": "GLM-5.3",
+      "plan": "opencode-go",
+      "offering": "opencode-go/glm-5.3",
+      "list_cost_usd": 0.1876,
+      "burn_pct": 0.0938,
+      "effective_cost_usd": 0.00938,
+      "quality_band": "standard",
+      "quality_score": 40.75,
+      "quality_harness": "synthetic-glm",
+      "status": "below_floor"
+    },
+    {
+      "model": "glm-5.3",
+      "model_name": "GLM-5.3",
+      "plan": "opencode-go-plus",
+      "offering": "opencode-go-plus/glm-5.3",
+      "list_cost_usd": 0.1876,
+      "burn_pct": 0.0469,
+      "effective_cost_usd": 0.01876,
+      "quality_band": "standard",
+      "quality_score": 40.75,
+      "quality_harness": "synthetic-glm",
+      "status": "below_floor"
+    },
+    {
+      "model": "deepseek-v4.1-flash",
+      "model_name": "DeepSeek V4.1 Flash",
+      "plan": "opencode-console",
+      "offering": "opencode-console/deepseek-v4.1-flash",
+      "list_cost_usd": 0.02118,
+      "burn_pct": null,
+      "effective_cost_usd": 0.02118,
+      "quality_band": "standard",
+      "quality_score": 33.5,
+      "quality_harness": "synthetic-ds",
+      "status": "below_floor"
+    },
+    {
+      "model": "kimi-k3.1-pro",
+      "model_name": "Kimi K3.1 Pro",
+      "plan": "opencode-go",
+      "offering": "opencode-go/kimi-k3.1-pro",
+      "list_cost_usd": 0.332,
+      "burn_pct": 0.5533333333333333,
+      "effective_cost_usd": 0.05533333333333334,
+      "quality_band": "strong",
+      "quality_score": 51.25,
+      "quality_harness": "synthetic-kimi",
+      "status": "eligible"
+    },
+    {
+      "model": "kimi-k3.1-pro",
+      "model_name": "Kimi K3.1 Pro",
+      "plan": "opencode-go-plus",
+      "offering": "opencode-go-plus/kimi-k3.1-pro",
+      "list_cost_usd": 0.332,
+      "burn_pct": 0.27666666666666667,
+      "effective_cost_usd": 0.11066666666666668,
+      "quality_band": "strong",
+      "quality_score": 51.25,
+      "quality_harness": "synthetic-kimi",
+      "status": "eligible"
+    },
+    {
+      "model": "glm-5.3",
+      "model_name": "GLM-5.3",
+      "plan": "opencode-console",
+      "offering": "opencode-console/glm-5.3",
+      "list_cost_usd": 0.1876,
+      "burn_pct": null,
+      "effective_cost_usd": 0.1876,
+      "quality_band": "standard",
+      "quality_score": 40.75,
+      "quality_harness": "synthetic-glm",
+      "status": "below_floor"
+    },
+    {
+      "model": "kimi-k3.1-pro",
+      "model_name": "Kimi K3.1 Pro",
+      "plan": "opencode-console",
+      "offering": "opencode-console/kimi-k3.1-pro",
+      "list_cost_usd": 0.332,
+      "burn_pct": null,
+      "effective_cost_usd": 0.332,
+      "quality_band": "strong",
+      "quality_score": 51.25,
+      "quality_harness": "synthetic-kimi",
+      "status": "eligible"
+    }
+  ],
+  "sensitivity": [
+    {
+      "task": "hard",
+      "plan": "opencode-go",
+      "excluded": [
+        {
+          "task": "hard",
+          "plan": "opencode-go",
+          "offering": "opencode-go/deepseek-v4.1-flash",
+          "model": "deepseek-v4.1-flash",
+          "model_name": "DeepSeek V4.1 Flash",
+          "reason": "unrated",
+          "list_cost_usd": 0.02118,
+          "burn_pct": 0.02118,
+          "effective_cost_usd": 0.002118,
+          "selected_offering": "opencode-go/kimi-k3.1-pro",
+          "cost_ratio": 26.12527541706012,
+          "cost_basis": "burn"
+        },
+        {
+          "task": "hard",
+          "plan": "opencode-go",
+          "offering": "opencode-go/glm-5.3-flash",
+          "model": "glm-5.3-flash",
+          "model_name": "GLM-5.3-Flash",
+          "reason": "below_floor",
+          "list_cost_usd": 0.0208,
+          "burn_pct": 0.034666666666666665,
+          "effective_cost_usd": 0.0034666666666666665,
+          "selected_offering": "opencode-go/kimi-k3.1-pro",
+          "cost_ratio": 15.961538461538462,
+          "cost_basis": "burn"
+        },
+        {
+          "task": "hard",
+          "plan": "opencode-go",
+          "offering": "opencode-go/minimax-m3",
+          "model": "minimax-m3",
+          "model_name": "MiniMax-M3",
+          "reason": "unrated",
+          "list_cost_usd": 0.0456,
+          "burn_pct": 0.076,
+          "effective_cost_usd": 0.007600000000000001,
+          "selected_offering": "opencode-go/kimi-k3.1-pro",
+          "cost_ratio": 7.280701754385965,
+          "cost_basis": "burn"
+        },
+        {
+          "task": "hard",
+          "plan": "opencode-go",
+          "offering": "opencode-go/glm-5.3",
+          "model": "glm-5.3",
+          "model_name": "GLM-5.3",
+          "reason": "below_floor",
+          "list_cost_usd": 0.1876,
+          "burn_pct": 0.0938,
+          "effective_cost_usd": 0.00938,
+          "selected_offering": "opencode-go/kimi-k3.1-pro",
+          "cost_ratio": 5.89907604832978,
+          "cost_basis": "burn"
+        }
+      ]
+    },
+    {
+      "task": "hard",
+      "plan": "opencode-go-plus",
+      "excluded": [
+        {
+          "task": "hard",
+          "plan": "opencode-go-plus",
+          "offering": "opencode-go-plus/deepseek-v4.1-flash",
+          "model": "deepseek-v4.1-flash",
+          "model_name": "DeepSeek V4.1 Flash",
+          "reason": "below_floor",
+          "list_cost_usd": 0.02118,
+          "burn_pct": 0.01059,
+          "effective_cost_usd": 0.004236,
+          "selected_offering": "opencode-go-plus/kimi-k3.1-pro",
+          "cost_ratio": 26.12527541706012,
+          "cost_basis": "burn"
+        },
+        {
+          "task": "hard",
+          "plan": "opencode-go-plus",
+          "offering": "opencode-go-plus/glm-5.3",
+          "model": "glm-5.3",
+          "model_name": "GLM-5.3",
+          "reason": "below_floor",
+          "list_cost_usd": 0.1876,
+          "burn_pct": 0.0469,
+          "effective_cost_usd": 0.01876,
+          "selected_offering": "opencode-go-plus/kimi-k3.1-pro",
+          "cost_ratio": 5.89907604832978,
+          "cost_basis": "burn"
+        }
+      ]
+    },
+    {
+      "task": "hard",
+      "plan": "opencode-console",
+      "excluded": [
+        {
+          "task": "hard",
+          "plan": "opencode-console",
+          "offering": "opencode-console/deepseek-v4.1-flash",
+          "model": "deepseek-v4.1-flash",
+          "model_name": "DeepSeek V4.1 Flash",
+          "reason": "below_floor",
+          "list_cost_usd": 0.02118,
+          "burn_pct": null,
+          "effective_cost_usd": 0.02118,
+          "selected_offering": "opencode-console/kimi-k3.1-pro",
+          "cost_ratio": 15.675165250236072,
+          "cost_basis": "list_cost"
+        },
+        {
+          "task": "hard",
+          "plan": "opencode-console",
+          "offering": "opencode-console/glm-5.3",
+          "model": "glm-5.3",
+          "model_name": "GLM-5.3",
+          "reason": "below_floor",
+          "list_cost_usd": 0.1876,
+          "burn_pct": null,
+          "effective_cost_usd": 0.1876,
+          "selected_offering": "opencode-console/kimi-k3.1-pro",
+          "cost_ratio": 1.769722814498934,
+          "cost_basis": "list_cost"
+        }
+      ]
+    }
+  ],
+  "warnings": [
+    "peaks: peak-window checks use a count-only, average-priced estimate",
+    "score measured in synthetic-ds; may differ from OpenCode",
+    "offering \"opencode-go/deepseek-v4.1-flash\" (model \"deepseek-v4.1-flash\"): quality evidence variant \"DeepSeek V4.1 Flash 1017\" does not match offering variant \"deepseek-v4.1-flash-preview\"; treating as unrated",
+    "score measured in synthetic-kimi; may differ from OpenCode",
+    "score measured in synthetic-glm; may differ from OpenCode",
+    "score measured in synthetic-glm-flash; may differ from OpenCode",
+    "sticker vs burn: GLM-5.3-Flash (opencode-go, hard) has lower list $0.0208 than DeepSeek V4.1 Flash $0.0212 but higher burn/effective unit cost: 0.0347% vs 0.0212%, 1.6368× higher",
+    "dominated offering: MiniMax-M3 (opencode-go) is dominated by DeepSeek V4.1 Flash by time-weighted list cost, allowance, and quality band across all task profiles; kept in catalog",
+    "Go Plus unit value: DeepSeek V4.1 Flash Go Plus unit allowance is 0.5× Go ($5 vs $10 per plan dollar; allowance $200 vs $100)",
+    "Go Plus unit value: GLM-5.3 Go Plus unit allowance is 0.5× Go ($10 vs $20 per plan dollar; allowance $400 vs $200)",
+    "Go Plus unit value: Kimi K3.1 Pro Go Plus unit allowance is 0.5× Go ($3 vs $6 per plan dollar; allowance $120 vs $60)",
+    "price data may be stale: plan opencode-go verified_at 2026-11-13",
+    "price data may be stale: offering opencode-go/deepseek-v4.1-flash verified_at 2026-11-13",
+    "price data may be stale: offering opencode-go-plus/deepseek-v4.1-flash verified_at 2026-11-13",
+    "Ollama is not answered in v0.1 (deferred to v0.2)",
+    "annual terms are not answered in v0.1 (deferred to v0.2)",
+    "payg overflow is not answered in v0.1 (deferred to v0.2)",
+    "Go Teams is not answered in v0.1 (deferred to v0.2)",
+    "multi-source quality is not answered in v0.1 (deferred to v0.2)",
+    "catalog-sync is not answered in v0.1 (deferred to v0.2)"
+  ]
+}

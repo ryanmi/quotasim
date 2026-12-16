@@ -20,6 +20,8 @@ func fixtureRankDeps(f fixtureData) rankDeps {
 	deps.loadSnapshot = func() (*catalog.Snapshot, error) {
 		return f.snapshot, nil
 	}
+	deps.now = fixtureNow
+	deps.loadCatalogDir = catalog.LoadSnapshotDir
 	return deps
 }
 
@@ -952,8 +954,6 @@ func TestRankWarningsContract(t *testing.T) {
 		seen[line] = true
 	}
 	for _, forbidden := range []string{
-		"price data may be stale",
-		"expiry not published",
 		"no fitting subscription",
 	} {
 		if strings.Contains(stdout, forbidden) {
