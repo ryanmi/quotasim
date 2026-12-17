@@ -47,15 +47,27 @@ Each of the following requires explicit owner approval before execution:
    release page, verify them against `checksums.txt`, and smoke-test
    one binary (build-free: run `--help`, then the README quickstart).
 
+## Local verification notes (2026-12-17)
+
+- GoReleaser v2.20.6 was installed locally (owner-authorized) and
+  `goreleaser release --snapshot --clean` succeeded, producing archives
+  for all five targets plus `checksums.txt`; `sha256sum -c` passed and
+  each archive contained `README.md`, `LICENSE`, and `NOTICE`.
+- `goreleaser check` validates the configuration when a git remote is
+  configured; in this repository without a remote it stops early with
+  `scm releases: no remote configured to list refs from` before checking
+  the config. A temporary clone with a GitHub-style origin validated the
+  config successfully.
+- Generated `dist/` output was removed after verification.
+
 ## Owner decision items
 
-- **goreleaser**: not installed in the current environment; installation,
-  a fixed version, and any network use require separate owner approval.
-  Until then, `goreleaser check` / snapshot runs are unverified locally
-  (owner to verify). The configuration uses `archives.formats` and
-  `format_overrides.formats`, which are valid in GoReleaser v2.6+; if
-  installing, choose v2.6 or newer (or adapt those fields for an older v2
-  release).
+- **goreleaser**: v2.20.6 is now installed locally and snapshot
+  verification passed (see notes above). The configuration uses
+  `archives.formats` and `format_overrides.formats`, which are valid in
+  GoReleaser v2.6+; keep v2.6 or newer (or adapt those fields if an
+  older v2 release is ever used). Actual tagged release creation still
+  requires owner approval.
 - **30-second GIF**: not provided; non-blocking for v0.1.0. If provided
   later, add the link to `README.md` (do not commit large binaries
   without approval).
