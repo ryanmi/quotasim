@@ -1,12 +1,9 @@
 quotasim
 
-Copyright [yyyy] [name of copyright owner]
+Copyright 2026 quotasim contributors
 
-This product includes software licensed under the Apache License,
-Version 2.0. See the LICENSE file in this repository for the full
-license text. The copyright holder name above is intentionally left
-as the placeholder from LICENSE and is to be decided by the owner
-before release; no copyright holder is asserted here.
+This product is licensed under the Apache License, Version 2.0. See the
+LICENSE file in this repository for the full license text.
 
 Third-party quality data
 
@@ -26,6 +23,6 @@ only. No real third-party quality scores are included.
 Third-party Go dependencies
 
 Dependencies are listed in go.mod and go.sum, and each dependency
-remains under its own license. This file does not reproduce or
-paraphrase third-party license texts. Whether a per-dependency
-license inventory is needed is an owner decision before release.
+remains under its own license. Full third-party license texts and
+notices are reproduced in THIRD_PARTY_NOTICES in this repository and
+are included in release archives.

@@ -157,7 +157,8 @@ go test -count=1 ./...
 
 Code is licensed under the Apache License, Version 2.0. See [LICENSE](./LICENSE).
 Your local quality data is licensed separately by its own source; see
-[NOTICE](./NOTICE).
+[NOTICE](./NOTICE). Third-party Go dependency licenses and notices are in
+[THIRD_PARTY_NOTICES](./THIRD_PARTY_NOTICES).
 
 ## 中文
 
@@ -299,3 +300,4 @@ go test -count=1 ./...
 
 代码使用 Apache License 2.0，见 [LICENSE](./LICENSE)。
 你本地质量数据的许可由其来源单独决定，见 [NOTICE](./NOTICE)。
+第三方 Go 依赖的许可与声明见 [THIRD_PARTY_NOTICES](./THIRD_PARTY_NOTICES)。

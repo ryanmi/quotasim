@@ -17,6 +17,9 @@ Do not put tokens or secrets in this file or in the commands below.
 - [ ] `README.md` (both language sections), `NOTICE`, and `--help` agree:
       the repository distributes no third-party quality data, and users
       supply their own local `quality.yaml`.
+- [ ] `LICENSE` and `NOTICE` carry the approved copyright line
+      (`Copyright 2026 quotasim contributors`), and `THIRD_PARTY_NOTICES`
+      reproduces the licenses/notices of the modules in `go.mod`.
 - [ ] Version to release is `v0.1.0`.
 
 If `goreleaser` is available locally (owner-verified install; see
@@ -28,8 +31,8 @@ If `goreleaser` is available locally (owner-verified install; see
 - [ ] `dist/` contains archives for the five targets
       (darwin/amd64, darwin/arm64, linux/amd64, linux/arm64, windows/amd64)
       plus `checksums.txt`.
-- [ ] Each archive contains `README.md`, `LICENSE`, and `NOTICE`
-      (and no quality data).
+- [ ] Each archive contains `README.md`, `LICENSE`, `NOTICE`, and
+      `THIRD_PARTY_NOTICES` (and no quality data).
 - [ ] `dist/` and binaries are deleted afterwards and never committed
       (`.gitignore` covers `/dist/`, `/quotasim`, `*.exe`).
 
@@ -52,7 +55,8 @@ Each of the following requires explicit owner approval before execution:
 - GoReleaser v2.20.6 was installed locally (owner-authorized) and
   `goreleaser release --snapshot --clean` succeeded, producing archives
   for all five targets plus `checksums.txt`; `sha256sum -c` passed and
-  each archive contained `README.md`, `LICENSE`, and `NOTICE`.
+  each archive contained `README.md`, `LICENSE`, `NOTICE`, and
+  `THIRD_PARTY_NOTICES`.
 - `goreleaser check` validates the configuration when a git remote is
   configured; in this repository without a remote it stops early with
   `scm releases: no remote configured to list refs from` before checking
@@ -74,9 +78,8 @@ Each of the following requires explicit owner approval before execution:
 - **GitHub remote / CI**: the repository currently has no remote, so
   `.github/workflows/ci.yml` has not run on GitHub. Owner to observe the
   first real CI run after pushing.
-- **LICENSE copyright holder**: `[yyyy] [name of copyright owner]` in
-  `LICENSE` (and `NOTICE`) is left unchanged; owner to fill in before
-  or at release.
-- **NOTICE dependency inventory**: whether `NOTICE` should list
-  per-dependency license texts is an owner decision. By default it
-  points to `go.mod` / `go.sum` and each dependency's own license.
+- **LICENSE copyright holder**: owner-decided as
+  `Copyright 2026 quotasim contributors`; applied to `LICENSE` and
+  `NOTICE`.
+- **NOTICE dependency inventory**: owner-approved per-dependency license
+  inventory in `THIRD_PARTY_NOTICES`, included in release archives.

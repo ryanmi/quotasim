@@ -48,8 +48,9 @@ func TestRootHelpSmoke(t *testing.T) {
 func TestReleaseAssetsSmoke(t *testing.T) {
 	root := filepath.Join("..", "..")
 	checks := map[string][]string{
-		"NOTICE":                    {"Apache License", "quality.yaml"},
-		".goreleaser.yaml":          {"project_name: quotasim", "checksums.txt"},
+		"NOTICE":                    {"Apache License", "quality.yaml", "THIRD_PARTY_NOTICES"},
+		"THIRD_PARTY_NOTICES":       {"github.com/spf13/cobra", "gopkg.in/yaml.v3"},
+		".goreleaser.yaml":          {"project_name: quotasim", "checksums.txt", "THIRD_PARTY_NOTICES"},
 		".github/workflows/ci.yml":  {"name: ci", "go-version-file: go.mod"},
 		"docs/release-checklist.md": {"v0.1.0"},
 		"README.md":                 {"--allow-unrated", "quality.yaml", "./NOTICE"},
