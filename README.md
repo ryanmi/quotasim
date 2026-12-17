@@ -111,6 +111,13 @@ evidence:
       selected: true
 ```
 
+This synthetic example uses invented model IDs that are not in the embedded
+catalog. It illustrates the file format only and will not make catalog models
+eligible, so `compare --quality` with it reports no feasible models (exit 2).
+For a first table without a local quality file, use the `--allow-unrated`
+quickstart path above. For real local evidence, replace the example entries
+with evidence keyed to the catalog model IDs and variants you want to use.
+
 Behavior summary: if the default quality file is missing, quotasim warns and
 treats all models as unrated (use `--allow-unrated` to include them). An
 explicit `--quality FILE` that is missing or invalid exits with code 1.
@@ -255,6 +262,12 @@ evidence:
 
 行为小结：默认质量文件缺失时，quotasim 会 warning 并把所有模型视为 unrated
 （可用 `--allow-unrated` 纳入）；显式 `--quality FILE` 缺失或非法时 exit 1。
+
+上述合成示例使用了不在内嵌 catalog 中的虚构模型 ID，仅用于说明文件格式，
+不会让任何 catalog 模型变为 eligible，因此直接拿它运行 `compare --quality`
+会得到无可行模型（exit 2）。没有本地质量文件时，请先走上面的
+`--allow-unrated` 快速开始路径；使用真实本地质量证据时，请把示例条目替换为
+针对 catalog 模型 ID 与 variant 的证据。
 
 ### 时间与峰值假设
 

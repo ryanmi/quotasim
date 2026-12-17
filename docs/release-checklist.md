@@ -52,7 +52,10 @@ Each of the following requires explicit owner approval before execution:
 - **goreleaser**: not installed in the current environment; installation,
   a fixed version, and any network use require separate owner approval.
   Until then, `goreleaser check` / snapshot runs are unverified locally
-  (owner to verify).
+  (owner to verify). The configuration uses `archives.formats` and
+  `format_overrides.formats`, which are valid in GoReleaser v2.6+; if
+  installing, choose v2.6 or newer (or adapt those fields for an older v2
+  release).
 - **30-second GIF**: not provided; non-blocking for v0.1.0. If provided
   later, add the link to `README.md` (do not commit large binaries
   without approval).
